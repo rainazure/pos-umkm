@@ -1,0 +1,16 @@
+{
+  "name": "kasirumkm-api",
+  "version": "0.1.0",
+  "description": "KasirUMKM POS Backend API",
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": ["pos", "umkm", "qris", "kasir"],
+  "author": "KasirUMKM",
+  "license": "proprietary"
+}
