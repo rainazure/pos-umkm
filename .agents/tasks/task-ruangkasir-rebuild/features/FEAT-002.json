@@ -2,7 +2,7 @@
   "id": "FEAT-002",
   "type": "feat",
   "description": "Implement core backend API modules for Phase 1 MVP: Products/Categories CRUD, Sales Transactions with cart, Inventory basics (stock in/out/adjustment), Receipts generation, WhatsApp integration service, QRIS payment abstraction, and basic Reports endpoints. All endpoints enforce tenant isolation and RBAC.",
-  "status": "in_progress",
+  "status": "completed",
   "steps": [
     "Create backend/src/modules/products/ with full CRUD: products.module.ts, products.controller.ts, products.service.ts, dto/create-product.dto.ts, dto/update-product.dto.ts, dto/product-query.dto.ts. Support: pagination, search, filter by category, barcode/SKU lookup. All queries scoped by tenant_id. Roles: owner, manager, inventory_staff can manage; cashier can read.",
     "Create backend/src/modules/categories/ with CRUD: categories.module.ts, categories.controller.ts, categories.service.ts. Support hierarchical categories (parent_id). Scoped by tenant_id.",
@@ -41,5 +41,5 @@
     "Run 'npm test' in backend/ if unit tests are added (at minimum TypeScript compilation passes)"
   ],
   "blocked_reason": null,
-  "findings": "User requested Indonesian terminology in API route paths, parameter names, and domain terms. Use Indonesian names for routes (e.g., /produk, /transaksi, /pelanggan, /laporan, /pembayaran, /kasir, /pegawai, /inventori) and Indonesian field names in DTOs/responses where it makes sense (nama, harga, jumlah, total, diskon, pajak, etc.). Technical code (variable names, class names) can remain English but domain terms should be Indonesian."
+  "findings": "User requested Indonesian terminology in API route paths, parameter names, and domain terms. All 14 modules implemented with Indonesian route names (/api/v1/produk, /api/v1/transaksi, /api/v1/pelanggan, /api/v1/inventori, /api/v1/shift, /api/v1/struk, /api/v1/whatsapp, /api/v1/pembayaran, /api/v1/laporan, /api/v1/admin, /api/v1/kategori, /api/v1/supplier, /api/v1/outlet). DTO field names use Indonesian camelCase (nama, hargaJual, hargaBeli, stok, jumlah, diskon, pajak, catatan, alamat, nomorTelepon). Global prefix updated to api/v1. TypeScript compiles with 0 errors. Prisma schema validated successfully."
 }
