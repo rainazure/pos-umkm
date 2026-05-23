@@ -1,6 +1,6 @@
 {
   "task_id": "task-ruangkasir-rebuild",
-  "task_description": "Complete rebuild of the POS application as RuangKasir - a multi-tenant SaaS POS for Indonesian MSMEs. Replace existing Fastify+Vite prototype with NestJS backend and Next.js frontend. Deliver Phase 1 MVP: authentication, multi-tenancy, RBAC, products, POS cashier, transactions, inventory, receipts, WhatsApp integration, QRIS payments, reports, subscription plans with feature flags.",
+  "task_description": "Complete rebuild of the POS application as RuangKasir - a multi-tenant SaaS POS for Indonesian MSMEs. Replace existing Fastify+Vite prototype with NestJS backend and Next.js frontend. Deliver Phase 1 MVP: authentication, multi-tenancy, RBAC, products, POS cashier, transactions, inventory, receipts, WhatsApp integration, QRIS payments, reports, subscription plans with feature flags. Plus merchant static QR upload feature.",
   "status": "completed",
   "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
   "blocked_reason": null,
@@ -9,6 +9,6 @@
     "tests": "skipped",
     "test_quality": "skipped",
     "docker_build": "skipped",
-    "summary": "Backend: NestJS builds cleanly (npx nest build, npx tsc --noEmit both pass). Prisma schema validates. Frontend: Next.js build succeeds with all 30+ pages compiled (static + dynamic). Docker compose YAML is valid (parsed correctly). No unit tests yet - this is a scaffold/implementation phase focused on delivering the complete codebase structure. Docker build skipped (no Docker daemon in sandbox)."
+    "summary": "Backend: NestJS builds cleanly (npx nest build, npx tsc --noEmit). Prisma schema validates. Frontend: Next.js build succeeds with all 25 pages generated (static + dynamic) - 0 errors. Docker compose YAML valid. Review issues addressed: cross-tenant user isolation, transaction number collision, webhook replay protection, Xendit callback fix, customer-select API integration, WhatsApp config alignment, JWT secret enforcement, report query optimization, POS-to-backend wiring, QueryClientProvider added. Additional feature: merchant static QR upload."
   }
 }
