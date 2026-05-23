@@ -1,0 +1,7 @@
+{
+  "task_id": "task-remove-vercel-add-duitku",
+  "task_description": "Remove all Vercel references (replace with Cloudflare Pages), add Duitku payment gateway, update WhatsApp quota per subscription tier, update feature flag keys to dot notation, and add env vars for Duitku.",
+  "status": "in_progress",
+  "feature_order": ["FEAT-001", "FEAT-002"],
+  "blocked_reason": null
+}
