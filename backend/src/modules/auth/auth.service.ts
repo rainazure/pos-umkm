@@ -98,6 +98,18 @@ export class AuthService {
         },
       });
 
+      // Assign free subscription plan
+      const freePlan = await tx.subscriptionPlan.findFirst({ where: { slug: 'free' } });
+      if (freePlan) {
+        await tx.tenantSubscription.create({
+          data: {
+            tenant_id: tenant.id,
+            plan_id: freePlan.id,
+            status: 'active',
+          },
+        });
+      }
+
       return { user, tenant };
     });
 

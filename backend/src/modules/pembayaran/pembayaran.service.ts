@@ -62,7 +62,14 @@ export class PembayaranService {
       throw new NotFoundException('Pembayaran tidak ditemukan');
     }
 
-    const provider = log.provider === 'xendit' ? this.xendit : this.midtrans;
+    let provider: PaymentProviderInterface;
+    if (log.provider === 'xendit') {
+      provider = this.xendit;
+    } else if (log.provider === 'duitku') {
+      provider = this.duitku;
+    } else {
+      provider = this.midtrans;
+    }
     const status = await provider.cekStatus(log.external_id ?? '');
 
     // Update log
