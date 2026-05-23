@@ -2,6 +2,7 @@ export default () => ({
   app: {
     port: parseInt(process.env.APP_PORT || '3000', 10),
     env: process.env.APP_ENV || 'development',
+    domain: process.env.APP_DOMAIN || 'ruangkasir.id',
   },
   database: {
     url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/ruangkasir',

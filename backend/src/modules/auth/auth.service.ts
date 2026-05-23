@@ -1,15 +1,35 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { JwtPayload } from './jwt.strategy';
+
+/**
+ * Slug yang tidak boleh digunakan (reserved untuk sistem)
+ */
+const RESERVED_SLUGS = [
+  'www', 'app', 'api', 'admin', 'panel', 'dashboard',
+  'login', 'register', 'daftar', 'masuk', 'logout',
+  'mail', 'email', 'smtp', 'ftp', 'ssh', 'dns',
+  'ns1', 'ns2', 'ns3', 'ns4',
+  'cdn', 'static', 'assets', 'media', 'img', 'images',
+  'help', 'support', 'docs', 'documentation', 'blog',
+  'billing', 'payment', 'bayar', 'pembayaran',
+  'status', 'health', 'ping', 'monitoring',
+  'dev', 'staging', 'test', 'demo', 'sandbox',
+  'ruangkasir', 'kasir', 'pos',
+  'root', 'system', 'internal', 'private',
+  'null', 'undefined', 'true', 'false',
+];
 
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    private configService: ConfigService,
   ) {}
 
   async validateUser(email: string, password: string) {
@@ -59,21 +79,44 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new ConflictException('Email already registered');
+      throw new ConflictException('Email sudah terdaftar');
     }
 
     const hashedPassword = await bcrypt.hash(dto.password, 12);
 
-    const slug = dto.tenant_name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+    // Generate slug dari nama bisnis atau gunakan slug kustom
+    let slug = dto.slug
+      ? dto.slug.toLowerCase().replace(/[^a-z0-9-]+/g, '').replace(/^-|-$/g, '')
+      : dto.tenant_name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+
+    // Cek slug tidak boleh reserved
+    if (RESERVED_SLUGS.includes(slug)) {
+      throw new BadRequestException('Subdomain tidak tersedia, silakan pilih yang lain');
+    }
+
+    // Cek duplikat slug, jika ada tambahkan 4 digit angka random
+    const existingTenant = await this.prisma.tenant.findUnique({
+      where: { slug },
+    });
+
+    if (existingTenant) {
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000).toString();
+      slug = `${slug}-${randomSuffix}`;
+    }
+
+    // Generate domain dari slug + APP_DOMAIN
+    const appDomain = this.configService.get<string>('app.domain', 'ruangkasir.id');
+    const domain = `${slug}.${appDomain}`;
 
     const result = await this.prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({
         data: {
           name: dto.tenant_name,
           slug,
+          domain,
           email: dto.email,
           phone: dto.phone,
         },

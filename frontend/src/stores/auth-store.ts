@@ -13,6 +13,7 @@ interface AuthState {
     password: string;
     phone?: string;
     tenant_name: string;
+    slug?: string;
   }) => Promise<void>;
   logout: () => void;
   fetchProfile: () => Promise<void>;

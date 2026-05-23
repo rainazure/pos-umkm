@@ -99,7 +99,117 @@
 
 ---
 
-## Arsitektur & Tech Stack
+## Subdomain & Multi-Tenant Routing
+
+RuangKasir menggunakan subdomain untuk identifikasi tenant. Setiap tenant mendapat subdomain unik saat registrasi, contoh: `avisa.ruangkasir.id`.
+
+### Cara Kerja
+
+1. **Registrasi**: User mendaftar, memilih subdomain (atau di-generate otomatis dari nama bisnis)
+2. **DNS Wildcard**: `*.ruangkasir.id` diarahkan ke IP server
+3. **Middleware Next.js**: Mendeteksi subdomain dari hostname, set header `x-tenant-slug` dan cookie
+4. **Backend**: Endpoint publik `/api/v1/tenants/subdomain/:slug` mengembalikan info tenant untuk branding
+
+### Konfigurasi DNS Wildcard (Cloudflare)
+
+```
+Type: A
+Name: *
+Content: [IP_SERVER]
+Proxy: ON (orange cloud)
+```
+
+### Nginx Wildcard SSL (Let's Encrypt via Cloudflare DNS)
+
+```bash
+# Install certbot dengan plugin cloudflare
+sudo apt install certbot python3-certbot-dns-cloudflare
+
+# Buat file kredensial Cloudflare
+cat > /etc/letsencrypt/cloudflare.ini << EOF
+dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN
+EOF
+chmod 600 /etc/letsencrypt/cloudflare.ini
+
+# Generate wildcard certificate
+sudo certbot certonly \
+  --dns-cloudflare \
+  --dns-cloudflare-credentials /etc/letsencrypt/cloudflare.ini \
+  -d "ruangkasir.id" \
+  -d "*.ruangkasir.id"
+```
+
+### Konfigurasi Nginx untuk Wildcard Subdomain
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name *.ruangkasir.id ruangkasir.id;
+
+    ssl_certificate /etc/letsencrypt/live/ruangkasir.id/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ruangkasir.id/privkey.pem;
+
+    # Security headers
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Frontend
+    location / {
+        proxy_pass http://localhost:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Backend API
+    location /api {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Rate limiting untuk endpoint publik
+        limit_req zone=api burst=20 nodelay;
+    }
+
+    client_max_body_size 10M;
+}
+```
+
+### Development Mode
+
+Di lokal, subdomain bisa diakses dengan:
+- `slug.localhost:3001` (perlu edit /etc/hosts atau gunakan dnsmasq)
+- Fallback: `localhost:3001?tenant=slug` (query param)
+
+### Environment Variables
+
+| Variabel | Deskripsi | Default |
+|----------|-----------|---------|
+| `APP_DOMAIN` | Domain utama aplikasi (backend) | `ruangkasir.id` |
+| `NEXT_PUBLIC_APP_DOMAIN` | Domain utama (frontend) | `ruangkasir.id` |
+
+### Keamanan Subdomain
+
+- Slug harus 3-48 karakter, hanya huruf kecil, angka, dan tanda hubung
+- Slug reserved (www, api, admin, dll) tidak bisa digunakan
+- Duplikat slug otomatis ditambahkan suffix 4 digit random
+- Input slug divalidasi di frontend dan backend (defense in depth)
+- Endpoint publik tidak mengembalikan data sensitif (hanya id, name, slug, domain, logo_url)
+
+---
+
+
 
 ```
                     +-------------------+
@@ -483,6 +593,7 @@ Panduan lengkap: [docs/deploy-vps-panel.md](docs/deploy-vps-panel.md)
 | `REDIS_URL` | Redis connection string | `redis://localhost:6379` | Ya |
 | `APP_PORT` | Port backend API | `3000` | Ya |
 | `APP_ENV` | Environment (development/production) | `production` | Ya |
+| `APP_DOMAIN` | Domain utama untuk subdomain routing | `ruangkasir.id` | Tidak |
 | `KIRIM_API_KEY` | API key WhatsApp Gateway | `wag-xxxx` | Tidak |
 | `KIRIM_API_URL` | URL WhatsApp Gateway | `https://kirim.ruangide.org` | Tidak |
 | `MIDTRANS_SERVER_KEY` | Midtrans server key | `SB-Mid-server-xxx` | Tidak |
@@ -503,6 +614,7 @@ Panduan lengkap: [docs/deploy-vps-panel.md](docs/deploy-vps-panel.md)
 | `NEXT_PUBLIC_API_URL` | URL backend API | `http://localhost:3000/api` | Ya |
 | `NEXT_PUBLIC_APP_NAME` | Nama aplikasi | `RuangKasir` | Tidak |
 | `NEXT_PUBLIC_APP_URL` | URL frontend | `http://localhost:3001` | Tidak |
+| `NEXT_PUBLIC_APP_DOMAIN` | Domain utama untuk subdomain routing | `ruangkasir.id` | Tidak |
 
 ---
 
