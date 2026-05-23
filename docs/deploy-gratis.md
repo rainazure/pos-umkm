@@ -8,10 +8,10 @@ Panduan lengkap untuk men-deploy RuangKasir tanpa biaya menggunakan platform clo
 
 ```
 +-------------------+     +--------------------+     +------------------+
-|  Vercel           |     |  Railway / Render  |     |  Supabase        |
+|  Cloudflare Pages |     |  Railway / Render  |     |  Supabase        |
 |  (Frontend)       |---->|  (Backend API)     |---->|  (PostgreSQL)    |
-|  Next.js SSR      |     |  NestJS            |     |  Free Tier       |
-|  Free: 100GB BW   |     |  Free: 500 jam/bln |     |  Free: 500MB     |
+|  Next.js Static   |     |  NestJS            |     |  Free Tier       |
+|  Unlimited BW     |     |  Free: 500 jam/bln |     |  Free: 500MB     |
 +-------------------+     +--------------------+     +------------------+
                                     |
                           +--------------------+
@@ -27,8 +27,7 @@ Panduan lengkap untuk men-deploy RuangKasir tanpa biaya menggunakan platform clo
 
 | Komponen | Platform | Tier Gratis | Batasan |
 |----------|----------|-------------|---------|
-| Frontend | Vercel | Hobby (gratis selamanya) | 100GB bandwidth, 100 deploy/hari |
-| Frontend (alt) | Cloudflare Pages | Gratis | Unlimited bandwidth, 500 build/bulan |
+| Frontend | Cloudflare Pages | Gratis selamanya | Unlimited bandwidth, 500 build/bulan |
 | Backend | Railway | Starter | $5 credit/bulan (~500 jam) |
 | Backend (alt) | Render | Free | 750 jam/bulan, sleep setelah 15 menit idle |
 | Backend (alt) | Fly.io | Free | 3 shared VMs, 256MB RAM |
@@ -39,7 +38,7 @@ Panduan lengkap untuk men-deploy RuangKasir tanpa biaya menggunakan platform clo
 
 ---
 
-## Opsi 1: Vercel + Railway + Supabase (REKOMENDASI)
+## Opsi 1: Cloudflare Pages + Railway + Supabase (REKOMENDASI)
 
 Kombinasi terbaik untuk performa dan kemudahan setup.
 
@@ -130,34 +129,37 @@ npx prisma migrate deploy
 npx ts-node prisma/seed.ts
 ```
 
-### Langkah 4: Deploy Frontend ke Vercel
+### Langkah 4: Deploy Frontend ke Cloudflare Pages
 
-1. Buka [vercel.com](https://vercel.com) dan login dengan GitHub
-2. Klik **Add New** > **Project**
-3. Import repository `pos-umkm`
-4. Konfigurasi:
-   - **Framework Preset**: Next.js
-   - **Root Directory**: `frontend`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `.next`
-5. Tambahkan **Environment Variables**:
+1. Push kode ke GitHub (jika belum)
+2. Buka [dash.cloudflare.com](https://dash.cloudflare.com) > **Pages**
+3. Klik **Create a project** > **Connect to Git**
+4. Pilih repository `pos-umkm`
+5. Konfigurasi build:
+   - **Build command**: `cd frontend && npm install && npm run build`
+   - **Build output directory**: `frontend/out`
+   - **Root directory**: `/`
+6. Tambahkan **Environment Variables**:
 
 ```env
 NEXT_PUBLIC_API_URL=https://ruangkasir-api-production.up.railway.app/api
 NEXT_PUBLIC_APP_NAME=RuangKasir
+NODE_VERSION=22
 ```
 
-6. Klik **Deploy**
-7. Setelah berhasil, akses domain yang diberikan Vercel
+7. Klik **Save and Deploy**
+8. Setelah berhasil, akses domain yang diberikan Cloudflare Pages (misal: `ruangkasir.pages.dev`)
+
+> **Catatan**: Cloudflare Pages mendukung Next.js static export dengan unlimited bandwidth. Untuk SSR penuh, gunakan `@cloudflare/next-on-pages`.
 
 ### Langkah 5: Konfigurasi Domain (Opsional)
 
 Jika punya domain sendiri:
 
-**Vercel (Frontend)**:
-1. Buka Project Settings > Domains
+**Cloudflare Pages (Frontend)**:
+1. Buka Pages project > Custom Domains
 2. Tambahkan domain: `kasir.domainanda.com`
-3. Arahkan DNS CNAME ke `cname.vercel-dns.com`
+3. Cloudflare otomatis mengatur DNS dan SSL
 
 **Railway (Backend)**:
 1. Buka Service Settings > Networking > Custom Domain
@@ -302,8 +304,8 @@ primary_region = "sin"
 
 | Platform | Biaya | Catatan |
 |----------|-------|---------|
-| Vercel + Railway + Supabase | Rp 0 | Cukup untuk 6 bulan pertama |
-| Cloudflare + Render + Neon | Rp 0 | Cold start 30 detik |
+| Cloudflare Pages + Railway + Supabase | Rp 0 | Cukup untuk 6 bulan pertama |
+| Cloudflare Pages + Render + Neon | Rp 0 | Cold start 30 detik |
 | Fly.io + Supabase | Rp 0 | Auto sleep hemat resource |
 
 ### Skenario: UMKM Menengah (50-500 transaksi/hari)

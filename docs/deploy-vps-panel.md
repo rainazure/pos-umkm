@@ -823,7 +823,7 @@ Jika Anda hanya punya shared hosting dengan cPanel, pertimbangkan opsi berikut:
 |------|-------|------------|
 | Upgrade ke VPS | Rp 50-100rb/bulan | Solusi terbaik, full control |
 | Frontend cPanel + Backend Railway | Rp 0 | Hybrid, frontend static di cPanel |
-| Pindah ke Vercel + Supabase | Rp 0 | Fully managed, gratis |
+| Pindah ke Cloudflare Pages + Supabase | Rp 0 | Fully managed, gratis |
 | Sewa VPS murah (Contabo, Hetzner) | Rp 50rb/bulan | Performa bagus, bisa install semua |
 
 ### Provider VPS Murah untuk Indonesia
@@ -860,7 +860,7 @@ Jika Anda hanya punya shared hosting dengan cPanel, pertimbangkan opsi berikut:
 
 1. **Pemula**: CloudPanel atau aaPanel (GUI friendly, fitur lengkap)
 2. **Developer**: Unmanaged VPS (full control, lebih murah)
-3. **Budget sangat terbatas**: Vercel + Railway + Supabase (gratis total)
+3. **Budget sangat terbatas**: Cloudflare Pages + Railway + Supabase (gratis total)
 4. **Sudah punya cPanel**: Frontend static di cPanel + Backend di Railway (hybrid)
 
 ---

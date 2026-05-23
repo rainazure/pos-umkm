@@ -375,7 +375,7 @@ chmod +x scripts/install.sh
 Wizard ini akan:
 1. Mendeteksi sistem operasi dan tools yang tersedia
 2. Menanyakan pilihan database (PostgreSQL lokal, Supabase, dll)
-3. Menanyakan target deployment (Docker, VPS, Cloudflare, Vercel, lokal)
+3. Menanyakan target deployment (Docker, VPS, Cloudflare Pages, lokal)
 4. Otomatis generate file `.env`
 5. Menjalankan instalasi dan setup yang diperlukan
 6. Memberikan instruksi selanjutnya
@@ -416,7 +416,7 @@ RuangKasir bisa di-deploy secara **100% GRATIS** menggunakan kombinasi platform 
 
 | Komponen | Platform Gratis | Batasan Tier Gratis |
 |----------|----------------|---------------------|
-| Frontend | Vercel / Cloudflare Pages | 100GB bandwidth/bulan |
+| Frontend | Cloudflare Pages | Unlimited bandwidth |
 | Backend | Railway / Render / Fly.io | 500 jam/bulan (Railway) |
 | Database | Supabase / Neon | 500MB (Supabase) |
 | Redis | Upstash | 10.000 perintah/hari |
@@ -427,14 +427,15 @@ RuangKasir bisa di-deploy secara **100% GRATIS** menggunakan kombinasi platform 
 - [Deploy Gratis (Semua Platform)](docs/deploy-gratis.md) - panduan deploy 100% gratis
 - [Deploy ke Cloudflare](docs/deploy-cloudflare.md) - khusus deploy ke Cloudflare ecosystem
 
-### Quick Deploy - Vercel + Railway + Supabase
+### Quick Deploy - Cloudflare Pages + Railway + Supabase
 
 Kombinasi paling mudah untuk deploy gratis:
 
 ```bash
-# 1. Frontend ke Vercel
-cd frontend
-npx vercel --prod
+# 1. Frontend ke Cloudflare Pages
+# Buka dash.cloudflare.com > Pages > Create Project > Connect to Git
+# Build command: cd frontend && npm install && npm run build
+# Build output: frontend/out
 
 # 2. Backend ke Railway
 # Buat project di railway.app, hubungkan repo, pilih folder backend/

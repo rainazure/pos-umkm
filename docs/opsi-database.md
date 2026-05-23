@@ -454,7 +454,7 @@ psql -h localhost -U postgres ruangkasir < backup.sql
 **A**: Estimasi ~50MB/bulan. Tier gratis Supabase (500MB) cukup untuk ~10 bulan.
 
 ### Q: Apakah perlu connection pooling?
-**A**: Ya, terutama jika deploy di serverless (Vercel, Cloudflare). Supabase sudah include PgBouncer. Untuk PostgreSQL lokal, install PgBouncer terpisah jika concurrent connections > 20.
+**A**: Ya, terutama jika deploy di serverless (Cloudflare Workers, Cloudflare Pages). Supabase sudah include PgBouncer. Untuk PostgreSQL lokal, install PgBouncer terpisah jika concurrent connections > 20.
 
 ### Q: Bagaimana handle migrasi schema di production?
 **A**: Gunakan `npx prisma migrate deploy` (bukan `migrate dev`). Ini hanya menjalankan migrasi yang belum dijalankan tanpa dialog interaktif.

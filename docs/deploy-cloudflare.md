@@ -424,26 +424,6 @@ Gunakan `@cloudflare/next-on-pages` adapter (lihat Metode B di atas) atau gunaka
 
 ---
 
-## Perbandingan: Cloudflare Pages vs Vercel
-
-| Fitur | Cloudflare Pages | Vercel |
-|-------|-----------------|--------|
-| Bandwidth | Unlimited | 100GB/bulan |
-| Build minutes | 500/bulan | 6000/bulan |
-| SSR Support | Via adapter (beta) | Native |
-| Edge Functions | Workers (V8) | Edge Runtime |
-| Custom Domain | Gratis | Gratis |
-| Analytics | Gratis (basic) | Gratis (basic) |
-| Image Optimization | Tidak ada | Ada (gratis) |
-| Preview Deployments | Ya | Ya |
-| DDoS Protection | Ya (Cloudflare) | Ya (basic) |
-
-**Rekomendasi**:
-- Gunakan **Vercel** jika butuh SSR penuh dan kemudahan setup Next.js
-- Gunakan **Cloudflare Pages** jika butuh unlimited bandwidth dan static export cukup
-
----
-
 ## Rangkuman Biaya
 
 Semua komponen di atas **100% GRATIS**:

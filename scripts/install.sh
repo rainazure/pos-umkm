@@ -290,7 +290,7 @@ pilih_deployment() {
     echo ""
     echo -e "  ${GREEN}1)${NC} Docker Compose (lokal/VPS) - PALING MUDAH"
     echo -e "  ${GREEN}2)${NC} VPS Manual (tanpa Docker, pakai PM2)"
-    echo -e "  ${GREEN}3)${NC} Vercel (frontend) + Railway (backend) - GRATIS"
+    echo -e "  ${GREEN}3)${NC} Cloudflare Pages (frontend) + Railway (backend) - GRATIS"
     echo -e "  ${GREEN}4)${NC} Cloudflare Pages (frontend) + Fly.io (backend) - GRATIS"
     echo -e "  ${GREEN}5)${NC} Development Lokal (untuk pengembangan)"
     echo ""
@@ -301,7 +301,7 @@ pilih_deployment() {
         case $DEPLOY_PILIHAN in
             1) DEPLOY_TIPE="docker"; break;;
             2) DEPLOY_TIPE="vps_manual"; break;;
-            3) DEPLOY_TIPE="vercel_railway"; break;;
+            3) DEPLOY_TIPE="cloudflare_railway"; break;;
             4) DEPLOY_TIPE="cloudflare_fly"; break;;
             5) DEPLOY_TIPE="lokal"; break;;
             *) error "Pilihan tidak valid. Masukkan angka 1-5.";;
@@ -425,7 +425,7 @@ EOF
     FRONTEND_API_URL="http://localhost:3000/api"
 
     case $DEPLOY_TIPE in
-        "vercel_railway")
+        "cloudflare_railway")
             tanya "Masukkan URL backend di Railway (atau tekan Enter untuk default): "
             read -r BACKEND_URL
             FRONTEND_API_URL=${BACKEND_URL:-"http://localhost:3000/api"}
@@ -469,8 +469,8 @@ jalankan_setup() {
         "vps_manual")
             setup_manual
             ;;
-        "vercel_railway")
-            setup_vercel_railway
+        "cloudflare_railway")
+            setup_cloudflare_railway
             ;;
         "cloudflare_fly")
             setup_cloudflare_fly
@@ -557,18 +557,23 @@ setup_manual() {
     echo "  5. Terminal 2: cd frontend && npm run dev"
 }
 
-setup_vercel_railway() {
-    info "Setup untuk Vercel + Railway..."
+setup_cloudflare_railway() {
+    info "Setup untuk Cloudflare Pages + Railway..."
     echo ""
     info "Panduan deployment:"
     echo ""
-    echo -e "  ${BOLD}Frontend (Vercel):${NC}"
+    echo -e "  ${BOLD}Frontend (Cloudflare Pages):${NC}"
     echo "  1. Push kode ke GitHub"
-    echo "  2. Buka https://vercel.com dan import repository"
-    echo "  3. Set Root Directory ke 'frontend'"
-    echo "  4. Tambahkan Environment Variable:"
+    echo "  2. Buka https://dash.cloudflare.com > Pages"
+    echo "  3. Create Project > Connect to Git"
+    echo "  4. Pilih repository dan konfigurasi build:"
+    echo "     - Build command: cd frontend && npm install && npm run build"
+    echo "     - Build output directory: frontend/out"
+    echo "     - Root: /"
+    echo "  5. Tambahkan Environment Variable:"
     echo "     NEXT_PUBLIC_API_URL = [URL backend Railway]"
-    echo "  5. Deploy!"
+    echo "     NODE_VERSION = 22"
+    echo "  6. Save and Deploy!"
     echo ""
     echo -e "  ${BOLD}Backend (Railway):${NC}"
     echo "  1. Buka https://railway.app"
