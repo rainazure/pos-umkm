@@ -71,13 +71,13 @@ export class UsersService {
     });
   }
 
-  async update(id: string, data: Partial<CreateUserDto>) {
+  async update(id: string, tenantId: string, data: Partial<CreateUserDto>) {
     if (data.password) {
       data.password = await bcrypt.hash(data.password, 12);
     }
 
     return this.prisma.user.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data,
       select: {
         id: true,
@@ -90,9 +90,9 @@ export class UsersService {
     });
   }
 
-  async softDelete(id: string) {
+  async softDelete(id: string, tenantId: string) {
     return this.prisma.user.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { deleted_at: new Date(), is_active: false },
     });
   }

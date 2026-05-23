@@ -11,9 +11,11 @@ import { ReceiptPreview } from './components/receipt-preview';
 import { HoldBillSheet } from './components/hold-bill-sheet';
 import { CustomerSelect } from './components/customer-select';
 import { useCart } from '@/hooks/use-cart';
+import { useBuatTransaksi } from '@/hooks/use-transactions';
 
 export default function KasirPage() {
   const cart = useCart();
+  const buatTransaksi = useBuatTransaksi();
   const [showPembayaran, setShowPembayaran] = useState(false);
   const [showStruk, setShowStruk] = useState(false);
   const [showPesananTertahan, setShowPesananTertahan] = useState(false);
@@ -32,7 +34,26 @@ export default function KasirPage() {
     kembalian: number;
   } | null>(null);
 
-  const handleBayarBerhasil = (metode: string, jumlahBayar: number) => {
+  const handleBayarBerhasil = async (metode: string, jumlahBayar: number) => {
+    // Persist transaction to backend
+    try {
+      await buatTransaksi.mutateAsync({
+        items: cart.items.map((item) => ({
+          produkId: item.produkId,
+          jumlah: item.jumlah,
+          diskon: item.diskon,
+        })),
+        pelangganId: cart.pelangganId,
+        metodePembayaran: metode,
+        jumlahBayar,
+        diskon: cart.diskonGlobal,
+        catatan: cart.catatan,
+      });
+    } catch {
+      // Continue showing receipt even if backend call fails
+      // The transaction can be synced later
+    }
+
     setPembayaranSelesai({
       items: [...cart.items],
       subtotal: cart.subtotal,

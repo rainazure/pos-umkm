@@ -74,6 +74,16 @@ export class PembayaranService {
     const externalId = (payload.transaction_id as string) ?? '';
     const transactionStatus = (payload.transaction_status as string) ?? '';
 
+    // Replay protection: skip if already processed as settlement
+    if (transactionStatus === 'settlement') {
+      const existing = await this.prisma.paymentGatewayLog.findFirst({
+        where: { external_id: externalId, provider: 'midtrans', status: 'settlement' },
+      });
+      if (existing) {
+        return { status: 'already_processed' };
+      }
+    }
+
     await this.prisma.paymentGatewayLog.updateMany({
       where: { external_id: externalId, provider: 'midtrans' },
       data: {
@@ -107,6 +117,16 @@ export class PembayaranService {
 
     const externalId = (payload.id as string) ?? '';
     const eventStatus = (payload.status as string) ?? '';
+
+    // Replay protection: skip if already processed as COMPLETED
+    if (eventStatus === 'COMPLETED') {
+      const existing = await this.prisma.paymentGatewayLog.findFirst({
+        where: { external_id: externalId, provider: 'xendit', status: 'COMPLETED' },
+      });
+      if (existing) {
+        return { status: 'already_processed' };
+      }
+    }
 
     await this.prisma.paymentGatewayLog.updateMany({
       where: { external_id: externalId, provider: 'xendit' },

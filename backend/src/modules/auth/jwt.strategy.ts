@@ -13,10 +13,15 @@ export interface JwtPayload {
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(configService: ConfigService) {
+    const secret = configService.get<string>('jwt.secret');
+    if (!secret || secret === 'default-secret-change-me') {
+      throw new Error('JWT_SECRET must be configured - refusing to start with default secret');
+    }
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('jwt.secret') || 'default-secret-change-me',
+      secretOrKey: secret,
     });
   }
 

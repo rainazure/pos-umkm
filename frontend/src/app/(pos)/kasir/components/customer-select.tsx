@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, User, X } from 'lucide-react';
+import { Search, User, X, Loader2 } from 'lucide-react';
+import api from '@/lib/api';
 
 interface Pelanggan {
   id: string;
@@ -18,30 +20,50 @@ interface Pelanggan {
   telepon: string | null;
 }
 
-const pelangganDummy: Pelanggan[] = [
-  { id: '1', nama: 'Budi Santoso', telepon: '081234567890' },
-  { id: '2', nama: 'Siti Rahayu', telepon: '081234567891' },
-  { id: '3', nama: 'Ahmad Wijaya', telepon: '081234567892' },
-  { id: '4', nama: 'Dewi Lestari', telepon: '081234567893' },
-  { id: '5', nama: 'Joko Prasetyo', telepon: '081234567894' },
-];
-
 interface CustomerSelectProps {
   open: boolean;
   onClose: () => void;
   onPilih: (id: string | null, nama: string | null) => void;
 }
 
+function useDebounce(value: string, delay: number) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
 export function CustomerSelect({ open, onClose, onPilih }: CustomerSelectProps) {
   const [cari, setCari] = useState('');
+  const debouncedCari = useDebounce(cari, 300);
 
-  const pelangganFiltered = pelangganDummy.filter((p) =>
-    p.nama.toLowerCase().includes(cari.toLowerCase()) ||
-    (p.telepon && p.telepon.includes(cari)),
-  );
+  const { data, isLoading } = useQuery<{ data: Pelanggan[] }>({
+    queryKey: ['pelanggan', debouncedCari],
+    queryFn: async () => {
+      const params: Record<string, string> = {};
+      if (debouncedCari) params.cari = debouncedCari;
+      const response = await api.get('/v1/pelanggan', { params });
+      return response.data;
+    },
+    enabled: open,
+  });
+
+  const pelangganList = data?.data ?? [];
+
+  const handleClose = useCallback(() => {
+    setCari('');
+    onClose();
+  }, [onClose]);
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Pilih Pelanggan</DialogTitle>
@@ -65,7 +87,7 @@ export function CustomerSelect({ open, onClose, onPilih }: CustomerSelectProps) 
           className="w-full gap-1 justify-start"
           onClick={() => {
             onPilih(null, null);
-            onClose();
+            handleClose();
           }}
         >
           <X className="h-4 w-4" />
@@ -73,24 +95,35 @@ export function CustomerSelect({ open, onClose, onPilih }: CustomerSelectProps) 
         </Button>
 
         <div className="max-h-64 overflow-y-auto space-y-1">
-          {pelangganFiltered.map((p) => (
-            <button
-              key={p.id}
-              className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-secondary transition-colors"
-              onClick={() => {
-                onPilih(p.id, p.nama);
-                onClose();
-              }}
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                <User className="h-4 w-4 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">{p.nama}</p>
-                <p className="text-xs text-muted">{p.telepon}</p>
-              </div>
-            </button>
-          ))}
+          {isLoading ? (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="h-5 w-5 animate-spin text-muted" />
+              <span className="ml-2 text-sm text-muted">Memuat...</span>
+            </div>
+          ) : pelangganList.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted">
+              {cari ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan'}
+            </p>
+          ) : (
+            pelangganList.map((p) => (
+              <button
+                key={p.id}
+                className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-secondary transition-colors"
+                onClick={() => {
+                  onPilih(p.id, p.nama);
+                  handleClose();
+                }}
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                  <User className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{p.nama}</p>
+                  <p className="text-xs text-muted">{p.telepon}</p>
+                </div>
+              </button>
+            ))
+          )}
         </div>
       </DialogContent>
     </Dialog>

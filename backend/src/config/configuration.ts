@@ -7,15 +7,15 @@ export default () => ({
     url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/ruangkasir',
   },
   jwt: {
-    secret: process.env.JWT_SECRET || 'default-secret-change-me',
+    secret: process.env.JWT_SECRET || (process.env.APP_ENV === 'development' ? 'dev-only-secret-not-for-production' : ''),
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   },
   redis: {
     url: process.env.REDIS_URL || 'redis://localhost:6379',
   },
   whatsapp: {
-    apiKey: process.env.WHATSAPP_API_KEY || '',
-    apiUrl: process.env.WHATSAPP_API_URL || 'https://api.fonnte.com/send',
+    apiKey: process.env.KIRIM_API_KEY || '',
+    apiUrl: process.env.KIRIM_API_URL || 'https://kirim.ruangide.org',
   },
   midtrans: {
     serverKey: process.env.MIDTRANS_SERVER_KEY || '',

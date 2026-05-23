@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaymentProviderInterface } from './payment-provider.interface';
-import * as crypto from 'crypto';
 
 @Injectable()
 export class XenditProvider implements PaymentProviderInterface {
@@ -59,12 +58,7 @@ export class XenditProvider implements PaymentProviderInterface {
     }
   }
 
-  verifikasiWebhook(payload: Record<string, unknown>, signature: string): boolean {
-    const computedSignature = crypto
-      .createHmac('sha256', this.webhookToken)
-      .update(JSON.stringify(payload))
-      .digest('hex');
-
-    return computedSignature === signature;
+  verifikasiWebhook(payload: Record<string, unknown>, callbackToken: string): boolean {
+    return callbackToken === this.webhookToken;
   }
 }

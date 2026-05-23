@@ -11,6 +11,13 @@ import { QueryTransaksiDto } from './dto/query-transaksi.dto';
 export class TransaksiService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private generateNomorTransaksi(): string {
+    const date = new Date();
+    const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
+    const random = Math.random().toString(36).substring(2, 8).toUpperCase();
+    return `TRX-${dateStr}-${random}`;
+  }
+
   async findAll(tenantId: string, query: QueryTransaksiDto) {
     const { halaman = 1, limit = 20, outletId, shiftId, status, dari, sampai } = query;
     const skip = (halaman - 1) * limit;
@@ -115,8 +122,7 @@ export class TransaksiService {
     }
 
     // Generate transaction number
-    const count = await this.prisma.transaction.count({ where: { tenant_id: tenantId } });
-    const transactionNumber = `TRX-${String(count + 1).padStart(6, '0')}`;
+    const transactionNumber = this.generateNomorTransaksi();
 
     // Create transaction and deduct stock in a transaction
     const result = await this.prisma.$transaction(async (tx) => {
@@ -206,8 +212,7 @@ export class TransaksiService {
     const taxAmount = (subtotal - discountAmount) * (taxRate / 100);
     const totalAmount = subtotal - discountAmount + taxAmount;
 
-    const count = await this.prisma.transaction.count({ where: { tenant_id: tenantId } });
-    const transactionNumber = `TRX-${String(count + 1).padStart(6, '0')}`;
+    const transactionNumber = this.generateNomorTransaksi();
 
     return this.prisma.transaction.create({
       data: {

@@ -23,12 +23,16 @@ export class LaporanService {
     if (dateFilter) where.created_at = dateFilter;
     if (query.outletId) where.outlet_id = query.outletId;
 
-    const transactions = await this.prisma.transaction.findMany({ where });
+    const result = await this.prisma.transaction.aggregate({
+      where,
+      _sum: { total_amount: true, discount_amount: true, tax_amount: true },
+      _count: true,
+    });
 
-    const totalPenjualan = transactions.reduce((sum, t) => sum + Number(t.total_amount), 0);
-    const totalDiskon = transactions.reduce((sum, t) => sum + Number(t.discount_amount), 0);
-    const totalPajak = transactions.reduce((sum, t) => sum + Number(t.tax_amount), 0);
-    const jumlahTransaksi = transactions.length;
+    const totalPenjualan = Number(result._sum.total_amount ?? 0);
+    const totalDiskon = Number(result._sum.discount_amount ?? 0);
+    const totalPajak = Number(result._sum.tax_amount ?? 0);
+    const jumlahTransaksi = result._count;
 
     return {
       totalPenjualan,
@@ -41,53 +45,47 @@ export class LaporanService {
 
   async penjualanPerProduk(tenantId: string, query: QueryLaporanDto) {
     const dateFilter = this.buildDateFilter(query.dari, query.sampai);
-    const where: Record<string, unknown> = {
-      transaction: { tenant_id: tenantId, status: 'completed' },
+    const transactionWhere: Record<string, unknown> = {
+      tenant_id: tenantId,
+      status: 'completed',
     };
-    if (dateFilter) {
-      (where.transaction as Record<string, unknown>).created_at = dateFilter;
-    }
-    if (query.outletId) {
-      (where.transaction as Record<string, unknown>).outlet_id = query.outletId;
-    }
+    if (dateFilter) transactionWhere.created_at = dateFilter;
+    if (query.outletId) transactionWhere.outlet_id = query.outletId;
 
-    const items = await this.prisma.transactionItem.findMany({
-      where,
-      include: { product: { select: { id: true, name: true, sku: true } } },
+    const grouped = await this.prisma.transactionItem.groupBy({
+      by: ['product_id', 'product_name'],
+      where: { transaction: transactionWhere },
+      _sum: { subtotal: true, quantity: true },
+      _count: true,
     });
 
-    // Group by product
-    const grouped = new Map<string, { namaProduk: string; sku: string; jumlahTerjual: number; totalPendapatan: number }>();
-    for (const item of items) {
-      const existing = grouped.get(item.product_id);
-      if (existing) {
-        existing.jumlahTerjual += item.quantity;
-        existing.totalPendapatan += Number(item.subtotal);
-      } else {
-        grouped.set(item.product_id, {
-          namaProduk: item.product_name,
-          sku: item.product.sku,
-          jumlahTerjual: item.quantity,
-          totalPendapatan: Number(item.subtotal),
-        });
-      }
-    }
-
-    return Array.from(grouped.values()).sort((a, b) => b.totalPendapatan - a.totalPendapatan);
+    return grouped
+      .map((g) => ({
+        produkId: g.product_id,
+        namaProduk: g.product_name,
+        jumlahTerjual: g._sum.quantity ?? 0,
+        totalPendapatan: Number(g._sum.subtotal ?? 0),
+        jumlahTransaksi: g._count,
+      }))
+      .sort((a, b) => b.totalPendapatan - a.totalPendapatan);
   }
 
   async penjualanPerKategori(tenantId: string, query: QueryLaporanDto) {
     const dateFilter = this.buildDateFilter(query.dari, query.sampai);
-    const where: Record<string, unknown> = {
-      transaction: { tenant_id: tenantId, status: 'completed' },
+    const transactionWhere: Record<string, unknown> = {
+      tenant_id: tenantId,
+      status: 'completed',
     };
-    if (dateFilter) {
-      (where.transaction as Record<string, unknown>).created_at = dateFilter;
-    }
+    if (dateFilter) transactionWhere.created_at = dateFilter;
+    if (query.outletId) transactionWhere.outlet_id = query.outletId;
 
     const items = await this.prisma.transactionItem.findMany({
-      where,
-      include: { product: { include: { category: true } } },
+      where: { transaction: transactionWhere },
+      select: {
+        quantity: true,
+        subtotal: true,
+        product: { select: { category_id: true, category: { select: { name: true } } } },
+      },
     });
 
     const grouped = new Map<string, { namaKategori: string; jumlahTerjual: number; totalPendapatan: number }>();
@@ -121,7 +119,10 @@ export class LaporanService {
 
     const transactions = await this.prisma.transaction.findMany({
       where,
-      include: { shift: { include: { user: { select: { id: true, name: true } } } } },
+      select: {
+        total_amount: true,
+        shift: { select: { user: { select: { id: true, name: true } } } },
+      },
     });
 
     const grouped = new Map<string, { namaKasir: string; jumlahTransaksi: number; totalPenjualan: number }>();
@@ -153,24 +154,18 @@ export class LaporanService {
     if (dateFilter) where.created_at = dateFilter;
     if (query.outletId) where.outlet_id = query.outletId;
 
-    const transactions = await this.prisma.transaction.findMany({ where });
+    const grouped = await this.prisma.transaction.groupBy({
+      by: ['payment_method'],
+      where,
+      _sum: { total_amount: true },
+      _count: true,
+    });
 
-    const grouped = new Map<string, { metode: string; jumlahTransaksi: number; totalPembayaran: number }>();
-    for (const t of transactions) {
-      const existing = grouped.get(t.payment_method);
-      if (existing) {
-        existing.jumlahTransaksi += 1;
-        existing.totalPembayaran += Number(t.total_amount);
-      } else {
-        grouped.set(t.payment_method, {
-          metode: t.payment_method,
-          jumlahTransaksi: 1,
-          totalPembayaran: Number(t.total_amount),
-        });
-      }
-    }
-
-    return Array.from(grouped.values());
+    return grouped.map((g) => ({
+      metode: g.payment_method,
+      jumlahTransaksi: g._count,
+      totalPembayaran: Number(g._sum.total_amount ?? 0),
+    }));
   }
 
   async stokRendah(tenantId: string) {
