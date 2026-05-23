@@ -17,7 +17,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://typescriptlang.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)]()
 
-**RuangKasir** adalah aplikasi Point of Sale (POS) berbasis SaaS multi-tenant yang dirancang khusus untuk pelaku Usaha Mikro, Kecil, dan Menengah (UMKM) di Indonesia. Dibangun dengan teknologi modern, mendukung PWA untuk penggunaan offline, dan terintegrasi dengan payment gateway lokal (QRIS/Midtrans/Xendit) serta notifikasi WhatsApp.
+**RuangKasir** adalah aplikasi Point of Sale (POS) berbasis SaaS multi-tenant yang dirancang khusus untuk pelaku Usaha Mikro, Kecil, dan Menengah (UMKM) di Indonesia. Dibangun dengan teknologi modern, mendukung PWA untuk penggunaan offline, dan terintegrasi dengan payment gateway lokal (QRIS/Midtrans/Xendit/Duitku) serta notifikasi WhatsApp.
 
 ---
 
@@ -74,7 +74,7 @@
 - Feature flag per paket langganan
 
 ### Pembayaran & QRIS
-- QRIS dinamis via Midtrans/Xendit
+- QRIS dinamis via Midtrans/Xendit/Duitku
 - Upload QR statis milik merchant sendiri
 - Webhook untuk konfirmasi pembayaran otomatis
 - Riwayat pembayaran lengkap
@@ -88,7 +88,7 @@
 
 ### Integrasi
 - WhatsApp Gateway (kirim.ruangide.org) untuk pengiriman struk dan notifikasi
-- Payment Gateway: Midtrans, Xendit
+- Payment Gateway: Midtrans, Xendit, Duitku
 - PWA - bisa diinstall sebagai aplikasi di HP/tablet
 
 ### SaaS & Langganan
@@ -146,7 +146,7 @@
 | Cache & Queue | Redis 7 + Bull |
 | Auth | Passport.js + JWT |
 | State Management | Zustand + React Query |
-| Payment | Midtrans, Xendit |
+| Payment | Midtrans, Xendit, Duitku |
 | Notifikasi | WhatsApp via kirim.ruangide.org |
 | Container | Docker + Docker Compose |
 | Monorepo | npm workspaces |
@@ -488,6 +488,9 @@ Panduan lengkap: [docs/deploy-vps-panel.md](docs/deploy-vps-panel.md)
 | `MIDTRANS_SERVER_KEY` | Midtrans server key | `SB-Mid-server-xxx` | Tidak |
 | `MIDTRANS_CLIENT_KEY` | Midtrans client key | `SB-Mid-client-xxx` | Tidak |
 | `MIDTRANS_IS_PRODUCTION` | Mode Midtrans | `false` | Tidak |
+| `DUITKU_MERCHANT_CODE` | Duitku merchant code | `Dxxxx` | Tidak |
+| `DUITKU_MERCHANT_KEY` | Duitku merchant key | `xxxxxxxx` | Tidak |
+| `DUITKU_ENV` | Mode Duitku (sandbox/production) | `sandbox` | Tidak |
 | `XENDIT_SECRET_KEY` | Xendit secret key | `xnd_development_xxx` | Tidak |
 | `XENDIT_WEBHOOK_TOKEN` | Xendit webhook verification | `xxx` | Tidak |
 | `UPLOAD_DIR` | Direktori upload file | `./uploads` | Tidak |

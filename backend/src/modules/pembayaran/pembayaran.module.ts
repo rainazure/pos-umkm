@@ -3,7 +3,12 @@ import { PembayaranController } from './pembayaran.controller';
 import { PembayaranService } from './pembayaran.service';
 import { MidtransProvider } from './providers/midtrans.provider';
 import { XenditProvider } from './providers/xendit.provider';
-import { PAYMENT_PROVIDER_MIDTRANS, PAYMENT_PROVIDER_XENDIT } from './providers/payment-provider.interface';
+import { DuitkuProvider } from './providers/duitku.provider';
+import {
+  PAYMENT_PROVIDER_MIDTRANS,
+  PAYMENT_PROVIDER_XENDIT,
+  PAYMENT_PROVIDER_DUITKU,
+} from './providers/payment-provider.interface';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
@@ -18,6 +23,10 @@ import { PrismaModule } from '../../prisma/prisma.module';
     {
       provide: PAYMENT_PROVIDER_XENDIT,
       useClass: XenditProvider,
+    },
+    {
+      provide: PAYMENT_PROVIDER_DUITKU,
+      useClass: DuitkuProvider,
     },
   ],
   exports: [PembayaranService],

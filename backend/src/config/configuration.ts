@@ -22,4 +22,9 @@ export default () => ({
     clientKey: process.env.MIDTRANS_CLIENT_KEY || '',
     isProduction: process.env.MIDTRANS_IS_PRODUCTION === 'true',
   },
+  duitku: {
+    merchantCode: process.env.DUITKU_MERCHANT_CODE || '',
+    merchantKey: process.env.DUITKU_MERCHANT_KEY || '',
+    env: process.env.DUITKU_ENV || 'sandbox',
+  },
 });

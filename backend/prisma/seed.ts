@@ -74,19 +74,26 @@ async function main() {
 
   // Create feature flags for plans
   const features = [
-    { key: 'basic_pos', plans: [freePlan, basicPlan, proPlan, businessPlan, enterprisePlan] },
-    { key: 'inventory_management', plans: [basicPlan, proPlan, businessPlan, enterprisePlan] },
-    { key: 'basic_reports', plans: [basicPlan, proPlan, businessPlan, enterprisePlan] },
-    { key: 'whatsapp_receipt', plans: [basicPlan, proPlan, businessPlan, enterprisePlan] },
-    { key: 'qris_dynamic', plans: [proPlan, businessPlan, enterprisePlan] },
-    { key: 'loyalty_program', plans: [proPlan, businessPlan, enterprisePlan] },
-    { key: 'employee_management', plans: [proPlan, businessPlan, enterprisePlan] },
+    { key: 'pos.basic', plans: [freePlan, basicPlan, proPlan, businessPlan, enterprisePlan] },
+    { key: 'inventory.basic', plans: [basicPlan, proPlan, businessPlan, enterprisePlan] },
+    { key: 'reports.basic', plans: [basicPlan, proPlan, businessPlan, enterprisePlan] },
+    { key: 'whatsapp.receipt', plans: [basicPlan, proPlan, businessPlan, enterprisePlan] },
+    { key: 'payment.qris.dynamic', plans: [proPlan, businessPlan, enterprisePlan] },
+    { key: 'loyalty.basic', plans: [proPlan, businessPlan, enterprisePlan] },
+    { key: 'employee.management', plans: [proPlan, businessPlan, enterprisePlan] },
     { key: 'multi_outlet', plans: [businessPlan, enterprisePlan] },
-    { key: 'stock_transfer', plans: [businessPlan, enterprisePlan] },
-    { key: 'advanced_reports', plans: [businessPlan, enterprisePlan] },
-    { key: 'api_access', plans: [enterprisePlan] },
+    { key: 'inventory.transfer', plans: [businessPlan, enterprisePlan] },
+    { key: 'reports.advanced', plans: [businessPlan, enterprisePlan] },
+    { key: 'api.access', plans: [enterprisePlan] },
     { key: 'white_label', plans: [enterprisePlan] },
     { key: 'custom_domain', plans: [enterprisePlan] },
+    // Fitur tambahan
+    { key: 'whatsapp.automation', plans: [businessPlan, enterprisePlan] },
+    { key: 'purchase_order', plans: [businessPlan, enterprisePlan] },
+    { key: 'kitchen_display', plans: [proPlan, businessPlan, enterprisePlan] },
+    { key: 'customer_display', plans: [proPlan, businessPlan, enterprisePlan] },
+    { key: 'accounting.export', plans: [businessPlan, enterprisePlan] },
+    { key: 'payment.duitku', plans: [proPlan, businessPlan, enterprisePlan] },
   ];
 
   for (const feature of features) {

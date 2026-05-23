@@ -4,6 +4,7 @@ import {
   PaymentProviderInterface,
   PAYMENT_PROVIDER_MIDTRANS,
   PAYMENT_PROVIDER_XENDIT,
+  PAYMENT_PROVIDER_DUITKU,
 } from './providers/payment-provider.interface';
 import { BuatQrisDto } from './dto/buat-qris.dto';
 import * as fs from 'fs';
@@ -15,10 +16,18 @@ export class PembayaranService {
     private readonly prisma: PrismaService,
     @Inject(PAYMENT_PROVIDER_MIDTRANS) private readonly midtrans: PaymentProviderInterface,
     @Inject(PAYMENT_PROVIDER_XENDIT) private readonly xendit: PaymentProviderInterface,
+    @Inject(PAYMENT_PROVIDER_DUITKU) private readonly duitku: PaymentProviderInterface,
   ) {}
 
   async buatQris(tenantId: string, dto: BuatQrisDto, provider: string = 'midtrans') {
-    const paymentProvider = provider === 'xendit' ? this.xendit : this.midtrans;
+    let paymentProvider: PaymentProviderInterface;
+    if (provider === 'xendit') {
+      paymentProvider = this.xendit;
+    } else if (provider === 'duitku') {
+      paymentProvider = this.duitku;
+    } else {
+      paymentProvider = this.midtrans;
+    }
 
     const result = await paymentProvider.buatQris(dto.jumlah, dto.orderId);
 
@@ -141,6 +150,53 @@ export class PembayaranService {
     if (eventStatus === 'COMPLETED') {
       const log = await this.prisma.paymentGatewayLog.findFirst({
         where: { external_id: externalId, provider: 'xendit' },
+      });
+      if (log?.transaction_id) {
+        await this.prisma.transaction.update({
+          where: { id: log.transaction_id },
+          data: { status: 'completed' },
+        });
+      }
+    }
+
+    return { status: 'ok' };
+  }
+
+  async webhookDuitku(payload: Record<string, unknown>) {
+    const signature = (payload.signature as string) ?? '';
+    const isValid = this.duitku.verifikasiWebhook(payload, signature);
+
+    if (!isValid) {
+      return { status: 'invalid_signature' };
+    }
+
+    const merchantOrderId = (payload.merchantOrderId as string) ?? '';
+    const resultCode = (payload.resultCode as string) ?? '';
+
+    // Replay protection: skip jika sudah diproses sebagai settlement
+    if (resultCode === '00') {
+      const existing = await this.prisma.paymentGatewayLog.findFirst({
+        where: { external_id: merchantOrderId, provider: 'duitku', status: 'settlement' },
+      });
+      if (existing) {
+        return { status: 'already_processed' };
+      }
+    }
+
+    const status = resultCode === '00' ? 'settlement' : 'failed';
+
+    await this.prisma.paymentGatewayLog.updateMany({
+      where: { external_id: merchantOrderId, provider: 'duitku' },
+      data: {
+        status,
+        raw_response: JSON.stringify(payload),
+      },
+    });
+
+    // Jika berhasil, update status transaksi
+    if (resultCode === '00') {
+      const log = await this.prisma.paymentGatewayLog.findFirst({
+        where: { external_id: merchantOrderId, provider: 'duitku' },
       });
       if (log?.transaction_id) {
         await this.prisma.transaction.update({

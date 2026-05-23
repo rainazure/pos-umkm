@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   WhatsAppProviderInterface,
@@ -14,7 +14,49 @@ export class WhatsappService {
     @Inject(WHATSAPP_PROVIDER) private readonly provider: WhatsAppProviderInterface,
   ) {}
 
+  private getKuotaHarian(planSlug: string): number {
+    const kuotaMap: Record<string, number> = {
+      free: 10,
+      basic: 100,
+      pro: 500,
+      business: 2000,
+      enterprise: 999999,
+    };
+    return kuotaMap[planSlug] ?? 10;
+  }
+
+  async cekKuotaHarian(tenantId: string): Promise<{ sisa: number; limit: number }> {
+    const subscription = await this.prisma.tenantSubscription.findUnique({
+      where: { tenant_id: tenantId },
+      include: { plan: true },
+    });
+
+    const planSlug = subscription?.plan?.slug ?? 'free';
+    const limit = this.getKuotaHarian(planSlug);
+
+    // Hitung pesan hari ini
+    const hariIni = new Date();
+    hariIni.setHours(0, 0, 0, 0);
+
+    const jumlahPesanHariIni = await this.prisma.whatsappMessage.count({
+      where: {
+        tenant_id: tenantId,
+        created_at: { gte: hariIni },
+      },
+    });
+
+    return { sisa: limit - jumlahPesanHariIni, limit };
+  }
+
   async kirimStruk(tenantId: string, dto: KirimStrukDto) {
+    // Cek kuota harian sebelum mengirim
+    const kuota = await this.cekKuotaHarian(tenantId);
+    if (kuota.sisa <= 0) {
+      throw new BadRequestException(
+        'Kuota WhatsApp harian telah habis. Upgrade paket untuk mendapatkan lebih banyak kuota.',
+      );
+    }
+
     const transaksi = await this.prisma.transaction.findFirst({
       where: { id: dto.transaksiId, tenant_id: tenantId },
       include: { outlet: true, customer: true, items: true },
@@ -53,6 +95,14 @@ export class WhatsappService {
   }
 
   async kirimInvoice(tenantId: string, dto: KirimInvoiceDto) {
+    // Cek kuota harian sebelum mengirim
+    const kuota = await this.cekKuotaHarian(tenantId);
+    if (kuota.sisa <= 0) {
+      throw new BadRequestException(
+        'Kuota WhatsApp harian telah habis. Upgrade paket untuk mendapatkan lebih banyak kuota.',
+      );
+    }
+
     const message = `Halo ${dto.namaPelanggan},\n\nBerikut invoice dari kami:\nNomor: ${dto.nomorInvoice}\nTotal: Rp ${dto.total.toLocaleString('id-ID')}\nJatuh Tempo: ${dto.jatuhTempo}\n\nSilakan lakukan pembayaran sebelum tanggal jatuh tempo.\n\nTerima kasih.`;
 
     const result = await this.provider.kirimPesan(dto.nomorTujuan, message);

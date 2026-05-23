@@ -122,4 +122,10 @@ export class PembayaranController {
   ) {
     return this.pembayaranService.webhookXendit(payload, signature ?? '');
   }
+
+  @Post('webhook/duitku')
+  @ApiOperation({ summary: 'Webhook Duitku' })
+  webhookDuitku(@Body() payload: Record<string, unknown>) {
+    return this.pembayaranService.webhookDuitku(payload);
+  }
 }
