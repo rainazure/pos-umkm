@@ -1,0 +1,22 @@
+{
+  "project_type": "Multi-tenant SaaS POS application (RuangKasir) - complete rebuild from scratch",
+  "language": "TypeScript (both backend and frontend)",
+  "build_system": "npm workspaces monorepo - backend (NestJS) + frontend (Next.js)",
+  "test_framework": "Jest for NestJS backend, Jest/React Testing Library for Next.js frontend",
+  "build_command": "npm run build (from root, builds both backend and frontend)",
+  "test_command": "npm test (from root, runs both backend and frontend tests)",
+  "verification_instructions": "1. Run npm install from root. 2. Run npm run build to verify TypeScript compiles. 3. Run npm test to verify tests pass. 4. Docker build validates full deployment.",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "1. Remove existing backend/ and frontend/ directories. 2. Initialize npm workspace monorepo. 3. Create NestJS backend with PostgreSQL/Prisma. 4. Create Next.js frontend with Tailwind/shadcn. 5. Update docker-compose.yml for new architecture.",
+  "environment_constraints": "Node.js v22, npm 11.4, PostgreSQL not running locally (use Docker or mock for tests), OPEN_INTERNET network mode allows package installation",
+  "contribution_requirements": "Complete rebuild - existing code will be replaced. Product name is RuangKasir. Indonesian language as default UI language. Must support multi-tenancy with tenant_id isolation.",
+  "key_patterns": "NestJS modules pattern (module/controller/service/dto), Prisma ORM for database, Next.js App Router, shadcn/ui components, RBAC with guards, tenant isolation middleware, feature flag system for subscription plans",
+  "relevant_files": [
+    "package.json (root - new monorepo config)",
+    "backend/ (NestJS application)",
+    "frontend/ (Next.js application)",
+    "docker-compose.yml",
+    "prisma/schema.prisma (database schema)"
+  ],
+  "directory_structure": "Monorepo structure: root package.json with workspaces, backend/ (NestJS with src/modules/), frontend/ (Next.js with app/ directory), shared types, docker-compose.yml for local dev with PostgreSQL + Redis"
+}

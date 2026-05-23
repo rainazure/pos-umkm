@@ -1,0 +1,36 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Add Duitku payment gateway provider, update WhatsApp quota tracking per subscription tier, update feature flag keys to dot notation as required, and add DUITKU env vars to .env.example and configuration.ts.",
+  "status": "completed",
+  "steps": [
+    "Create backend/src/modules/pembayaran/providers/duitku.provider.ts implementing PaymentProviderInterface. Duitku API details: Base URLs: sandbox=https://api-sandbox.duitku.com, production=https://api-prod.duitku.com. buatQris: POST /api/merchant/createInvoice with body {merchantCode, merchantOrderId, paymentAmount, paymentMethod: 'SP' (for QRIS), productDetails, merchantUserInfo, email, callbackUrl, returnUrl, signature}. Signature = MD5(merchantCode + merchantOrderId + paymentAmount + merchantKey). cekStatus: POST /api/merchant/transactionStatus with body {merchantCode, merchantOrderId, signature} where signature = MD5(merchantCode + merchantOrderId + merchantKey). verifikasiWebhook: validate callback where resultCode '00' = success, verify signature = MD5(merchantCode + amount + merchantOrderId + merchantKey). Use ConfigService to read DUITKU_MERCHANT_CODE, DUITKU_MERCHANT_KEY, DUITKU_ENV from env.",
+    "Add PAYMENT_PROVIDER_DUITKU token to backend/src/modules/pembayaran/providers/payment-provider.interface.ts.",
+    "Register DuitkuProvider in backend/src/modules/pembayaran/pembayaran.module.ts with the PAYMENT_PROVIDER_DUITKU token.",
+    "Update backend/src/modules/pembayaran/pembayaran.service.ts: (1) Inject PAYMENT_PROVIDER_DUITKU. (2) In buatQris method, add 'duitku' as a supported provider option. (3) Add webhookDuitku method similar to webhookMidtrans/webhookXendit - check resultCode '00' for success, verify signature, update PaymentGatewayLog.",
+    "Update backend/src/modules/pembayaran/pembayaran.controller.ts: Add POST 'webhook/duitku' endpoint calling pembayaranService.webhookDuitku.",
+    "Update backend/src/config/configuration.ts: Add duitku config block reading DUITKU_MERCHANT_CODE, DUITKU_MERCHANT_KEY, DUITKU_ENV from environment.",
+    "Update .env.example (root): Add DUITKU_MERCHANT_CODE, DUITKU_MERCHANT_KEY, DUITKU_ENV=sandbox variables with comments.",
+    "Update backend/prisma/seed.ts: (1) Change feature flag keys from underscore notation to dot notation: basic_pos -> pos.basic, inventory_management -> inventory.basic, basic_reports -> reports.basic, whatsapp_receipt -> whatsapp.receipt, qris_dynamic -> payment.qris.dynamic, loyalty_program -> loyalty.basic, employee_management -> employee.management, multi_outlet -> multi_outlet (keep), stock_transfer -> inventory.transfer, advanced_reports -> reports.advanced, api_access -> api.access, white_label -> white_label (keep), custom_domain -> custom_domain (keep). (2) Add new feature keys: whatsapp.automation (Business + Enterprise), purchase_order (Business + Enterprise), kitchen_display (Pro + Business + Enterprise), customer_display (Pro + Business + Enterprise), accounting.export (Business + Enterprise), payment.duitku (Pro + Business + Enterprise). (3) Add whatsapp_quota_harian (daily limit) metadata to each plan's data object: Free=10, Basic=100, Pro=500, Business=2000, Enterprise=999999. Since SubscriptionPlan schema does not have a whatsapp_quota field, add a comment noting this should be added via Prisma migration in production. For now, encode it as a feature flag with a numeric naming convention or add it to description.",
+    "Update backend/src/modules/whatsapp/whatsapp.service.ts: Add a method cekKuotaHarian(tenantId) that checks today's message count from WhatsappMessage table vs the plan's daily quota limit. Before sending messages in kirimStruk and kirimInvoice, call this check and throw a BadRequestException if quota exceeded. For now, use a simple hardcoded quota map based on plan slug until a proper schema migration adds the field.",
+    "Update README.md Payment section: Add Duitku to the list of supported payment gateways (alongside Midtrans and Xendit). Update the env table to include DUITKU vars."
+  ],
+  "acceptance_criteria": [
+    "backend/src/modules/pembayaran/providers/duitku.provider.ts exists and implements PaymentProviderInterface correctly",
+    "The pembayaran module registers all 3 providers (Midtrans, Xendit, Duitku)",
+    "The pembayaran controller has webhook/duitku endpoint",
+    "The pembayaran service supports provider='duitku' in buatQris method",
+    "Feature flag keys in seed.ts use dot notation (pos.basic, inventory.basic, etc.)",
+    "WhatsApp service checks daily quota before sending messages",
+    ".env.example contains DUITKU_MERCHANT_CODE, DUITKU_MERCHANT_KEY, DUITKU_ENV",
+    "configuration.ts includes duitku config section",
+    "TypeScript compilation passes: `npx tsc --noEmit` in backend/ succeeds"
+  ],
+  "verification": [
+    "Run `npx tsc --noEmit` in /projects/sandbox/pos-umkm/backend/ and confirm zero errors",
+    "Run `grep -r 'DUITKU' /projects/sandbox/pos-umkm/.env.example` and confirm env vars present",
+    "Run `grep -r 'duitku' /projects/sandbox/pos-umkm/backend/src/modules/pembayaran/` and confirm provider is registered"
+  ],
+  "blocked_reason": null,
+  "findings": "All acceptance criteria met. TypeScript compiles with zero errors. Duitku provider implements PaymentProviderInterface with MD5 signatures. Feature flag keys updated to dot notation. WhatsApp quota check uses hardcoded map per plan slug. No pre-existing test failures since no tests exist yet. Post-review fixes applied: (1) auth.service.ts register method now assigns free subscription plan to new tenants inside the transaction. (2) pembayaran.service.ts cekStatus method now handles duitku provider in addition to xendit and midtrans. (3) Review v1 fixes: removed resultCode check from verifikasiWebhook, added DUITKU_CALLBACK_URL env var, converted all feature flag keys to dot notation, updated outlet controller decorator, added empty qrString validation in service, added MD5 security comment."
+}

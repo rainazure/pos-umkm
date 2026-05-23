@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-001",
+  "type": "chore",
+  "description": "Remove all Vercel references from documentation and scripts. Replace with Cloudflare Pages as the primary/only recommended frontend deployment. Update README.md, docs/deploy-gratis.md, docs/deploy-cloudflare.md, docs/deploy-vps-panel.md, docs/opsi-database.md, and scripts/install.sh.",
+  "status": "completed",
+  "steps": [
+    "In README.md: (1) Remove 'Vercel / Cloudflare Pages' from free platform table - keep only 'Cloudflare Pages'. (2) Remove the 'Quick Deploy - Vercel + Railway + Supabase' section entirely. (3) Change the wizard step 3 text from '(Docker, VPS, Cloudflare, Vercel, lokal)' to '(Docker, VPS, Cloudflare Pages, lokal)'. (4) Change '| Frontend | Vercel / Cloudflare Pages | 100GB bandwidth/bulan |' to '| Frontend | Cloudflare Pages | Unlimited bandwidth |'",
+    "In docs/deploy-gratis.md: (1) Replace the architecture diagram showing 'Vercel' as frontend with 'Cloudflare Pages'. (2) Remove 'Vercel' from the platform table row for Frontend - keep only 'Cloudflare Pages'. (3) Remove 'Opsi 1: Vercel + Railway + Supabase (REKOMENDASI)' section entirely (lines 42-170 approximately) - OR rename it to use Cloudflare Pages instead of Vercel. (4) Promote the existing 'Opsi 2: Cloudflare Pages + Render + Neon' to become 'Opsi 1: Cloudflare Pages + Railway + Supabase (REKOMENDASI)'. (5) Update the 'Langkah 4: Deploy Frontend ke Vercel' section to be Cloudflare Pages based.",
+    "In docs/deploy-cloudflare.md: (1) Remove or rewrite the 'Perbandingan: Cloudflare Pages vs Vercel' section - just state Cloudflare Pages is the recommended platform. (2) The '.vercel/output/static' references are part of @cloudflare/next-on-pages tooling and are acceptable to keep since that is how the Cloudflare adapter works internally.",
+    "In docs/deploy-vps-panel.md: (1) Replace '| Pindah ke Vercel + Supabase | Rp 0 | Fully managed, gratis |' with '| Pindah ke Cloudflare Pages + Supabase | Rp 0 | Fully managed, gratis |'. (2) Replace '3. **Budget sangat terbatas**: Vercel + Railway + Supabase (gratis total)' with '3. **Budget sangat terbatas**: Cloudflare Pages + Railway + Supabase (gratis total)'.",
+    "In docs/opsi-database.md: Replace 'serverless (Vercel, Cloudflare)' with 'serverless (Cloudflare Workers, Cloudflare Pages)'.",
+    "In scripts/install.sh: (1) Change option 3 from 'Vercel (frontend) + Railway (backend) - GRATIS' to 'Cloudflare Pages (frontend) + Railway (backend) - GRATIS'. (2) Replace 'vercel_railway' variable name with 'cloudflare_railway'. (3) Update the setup_vercel_railway function to become setup_cloudflare_railway with Cloudflare Pages instructions instead of Vercel. (4) Update all references from 'vercel_railway' to 'cloudflare_railway' in the case statements."
+  ],
+  "acceptance_criteria": [
+    "Running `grep -ri vercel` across README.md, docs/deploy-gratis.md, docs/deploy-vps-panel.md, docs/opsi-database.md, and scripts/install.sh returns zero matches",
+    "The only acceptable 'vercel' mentions are in docs/deploy-cloudflare.md where they reference the .vercel/output/static path (which is a Cloudflare tooling requirement)",
+    "Cloudflare Pages is presented as the primary frontend deployment platform throughout"
+  ],
+  "verification": [
+    "Run `grep -ri vercel /projects/sandbox/pos-umkm/README.md /projects/sandbox/pos-umkm/docs/deploy-gratis.md /projects/sandbox/pos-umkm/docs/deploy-vps-panel.md /projects/sandbox/pos-umkm/docs/opsi-database.md /projects/sandbox/pos-umkm/scripts/install.sh` and confirm zero results",
+    "Run `grep -ri 'cloudflare pages' /projects/sandbox/pos-umkm/README.md` and confirm it appears as the recommended frontend hosting"
+  ],
+  "blocked_reason": null,
+  "findings": "All Vercel references successfully removed from README.md, docs/deploy-gratis.md, docs/deploy-vps-panel.md, docs/opsi-database.md, and scripts/install.sh. Only acceptable .vercel/output/static references remain in docs/deploy-cloudflare.md (Cloudflare tooling paths). Verification grep returns zero matches."
+}
