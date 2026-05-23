@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,6 +8,127 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
+import api from '@/lib/api';
+
+function QrisStatisUploader() {
+  const [qrisUrl, setQrisUrl] = useState<string | null>(null);
+  const [sedangUpload, setSedangUpload] = useState(false);
+  const [pesan, setPesan] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api.get('/v1/pembayaran/qris-statis')
+      .then((res) => {
+        setQrisUrl(res.data.qrisStaticUrl ?? null);
+      })
+      .catch(() => {
+        // Gagal ambil data, biarkan null
+      });
+  }, []);
+
+  const handleUpload = async (file: File) => {
+    setSedangUpload(true);
+    setPesan(null);
+    const formData = new FormData();
+    formData.append('qrImage', file);
+
+    try {
+      const res = await api.post('/v1/pembayaran/qris-statis/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setQrisUrl(res.data.qrisStaticUrl);
+      setPesan('QR berhasil diupload');
+    } catch {
+      setPesan('Gagal upload QR. Pastikan file adalah gambar (JPG/PNG/WebP).');
+    } finally {
+      setSedangUpload(false);
+    }
+  };
+
+  const handleHapus = async () => {
+    setPesan(null);
+    try {
+      await api.delete('/v1/pembayaran/qris-statis');
+      setQrisUrl(null);
+      setPesan('QR berhasil dihapus');
+    } catch {
+      setPesan('Gagal menghapus QR.');
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleUpload(file);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      handleUpload(file);
+    }
+  };
+
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:3000';
+
+  return (
+    <div className="space-y-3">
+      {qrisUrl ? (
+        <div className="flex flex-col items-center gap-3">
+          <div className="rounded-lg border p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${apiBaseUrl}${qrisUrl}`}
+              alt="QRIS Statis"
+              className="h-48 w-48 object-contain"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => inputRef.current?.click()}
+              disabled={sedangUpload}
+            >
+              Ganti QR
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleHapus}
+            >
+              Hapus QR
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div
+          className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 cursor-pointer hover:border-primary/50 transition-colors"
+          onClick={() => inputRef.current?.click()}
+          onDrop={handleDrop}
+          onDragOver={(e) => e.preventDefault()}
+        >
+          <p className="text-sm text-muted font-medium">
+            {sedangUpload ? 'Sedang mengupload...' : 'Klik atau drag gambar QRIS ke sini'}
+          </p>
+          <p className="text-xs text-muted mt-1">Format: JPG, PNG, atau WebP (maks 5MB)</p>
+        </div>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+      {pesan && (
+        <p className="text-sm text-center font-medium text-primary">{pesan}</p>
+      )}
+    </div>
+  );
+}
 
 export default function PengaturanPage() {
   return (
@@ -158,37 +280,51 @@ export default function PengaturanPage() {
         </TabsContent>
 
         <TabsContent value="pembayaran">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Payment Gateway</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <h3 className="text-sm font-medium mb-2">Midtrans</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="mtServerKey">Server Key</Label>
-                    <Input id="mtServerKey" type="password" placeholder="SB-Mid-server-..." className="mt-1" />
-                  </div>
-                  <div>
-                    <Label htmlFor="mtClientKey">Client Key</Label>
-                    <Input id="mtClientKey" type="password" placeholder="SB-Mid-client-..." className="mt-1" />
-                  </div>
-                </div>
-              </div>
-              <Separator />
-              <div>
-                <h3 className="text-sm font-medium mb-2">Xendit</h3>
+          <div className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">QRIS Statis (QR Milik Sendiri)</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted">
+                  Upload gambar QRIS statis milik Anda. QR ini akan ditampilkan saat pelanggan memilih pembayaran QRIS di kasir.
+                </p>
+                <QrisStatisUploader />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Payment Gateway</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div>
-                  <Label htmlFor="xenditKey">Secret API Key</Label>
-                  <Input id="xenditKey" type="password" placeholder="xnd_..." className="mt-1" />
+                  <h3 className="text-sm font-medium mb-2">Midtrans</h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="mtServerKey">Server Key</Label>
+                      <Input id="mtServerKey" type="password" placeholder="SB-Mid-server-..." className="mt-1" />
+                    </div>
+                    <div>
+                      <Label htmlFor="mtClientKey">Client Key</Label>
+                      <Input id="mtClientKey" type="password" placeholder="SB-Mid-client-..." className="mt-1" />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="flex justify-end">
-                <Button>Simpan</Button>
-              </div>
-            </CardContent>
-          </Card>
+                <Separator />
+                <div>
+                  <h3 className="text-sm font-medium mb-2">Xendit</h3>
+                  <div>
+                    <Label htmlFor="xenditKey">Secret API Key</Label>
+                    <Input id="xenditKey" type="password" placeholder="xnd_..." className="mt-1" />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button>Simpan</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

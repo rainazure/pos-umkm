@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { formatRupiah } from '@/lib/format';
+import api from '@/lib/api';
 
 interface PaymentDialogProps {
   open: boolean;
@@ -26,6 +27,19 @@ export function PaymentDialog({ open, onClose, total, onBerhasil }: PaymentDialo
   const [metode, setMetode] = useState('tunai');
   const [jumlahBayar, setJumlahBayar] = useState<number>(0);
   const [referensi, setReferensi] = useState('');
+  const [qrisStatisUrl, setQrisStatisUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      api.get('/v1/pembayaran/qris-statis')
+        .then((res) => {
+          setQrisStatisUrl(res.data.qrisStaticUrl ?? null);
+        })
+        .catch(() => {
+          setQrisStatisUrl(null);
+        });
+    }
+  }, [open]);
 
   const kembalian = jumlahBayar - total;
   const bisaProses =
@@ -46,6 +60,8 @@ export function PaymentDialog({ open, onClose, total, onBerhasil }: PaymentDialo
     Math.ceil(total / 50000) * 50000,
     Math.ceil(total / 100000) * 100000,
   ].filter((v, i, a) => a.indexOf(v) === i);
+
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:3000';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -103,13 +119,34 @@ export function PaymentDialog({ open, onClose, total, onBerhasil }: PaymentDialo
           </TabsContent>
 
           <TabsContent value="qris" className="space-y-3 mt-4">
-            <div className="flex flex-col items-center rounded-lg border p-6">
-              <div className="h-48 w-48 rounded-lg bg-secondary flex items-center justify-center">
-                <p className="text-sm text-muted">QR Code</p>
+            {qrisStatisUrl ? (
+              <div className="flex flex-col items-center rounded-lg border p-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${apiBaseUrl}${qrisStatisUrl}`}
+                  alt="QRIS Statis"
+                  className="h-48 w-48 object-contain rounded-lg"
+                />
+                <p className="mt-3 text-sm font-medium">Scan QR di bawah ini untuk membayar</p>
+                <p className="mt-1 text-sm text-muted">
+                  Jumlah yang harus dibayar: {formatRupiah(total)}
+                </p>
+                <Button
+                  className="mt-4 w-full"
+                  onClick={handleProses}
+                >
+                  Konfirmasi Pembayaran Diterima
+                </Button>
               </div>
-              <p className="mt-3 text-sm text-muted">Menunggu Pembayaran...</p>
-              <p className="text-xs text-muted">Scan kode QR di atas untuk membayar</p>
-            </div>
+            ) : (
+              <div className="flex flex-col items-center rounded-lg border p-6">
+                <div className="h-48 w-48 rounded-lg bg-secondary flex items-center justify-center">
+                  <p className="text-sm text-muted">QR Code</p>
+                </div>
+                <p className="mt-3 text-sm text-muted">Menunggu Pembayaran...</p>
+                <p className="text-xs text-muted">Scan kode QR di atas untuk membayar</p>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="transfer" className="space-y-3 mt-4">
@@ -143,14 +180,16 @@ export function PaymentDialog({ open, onClose, total, onBerhasil }: PaymentDialo
           </TabsContent>
         </Tabs>
 
-        <Button
-          className="w-full text-base font-bold"
-          size="lg"
-          disabled={!bisaProses}
-          onClick={handleProses}
-        >
-          Proses Pembayaran
-        </Button>
+        {metode !== 'qris' || !qrisStatisUrl ? (
+          <Button
+            className="w-full text-base font-bold"
+            size="lg"
+            disabled={!bisaProses}
+            onClick={handleProses}
+          >
+            Proses Pembayaran
+          </Button>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

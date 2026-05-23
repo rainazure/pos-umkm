@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   PaymentProviderInterface,
@@ -6,6 +6,8 @@ import {
   PAYMENT_PROVIDER_XENDIT,
 } from './providers/payment-provider.interface';
 import { BuatQrisDto } from './dto/buat-qris.dto';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class PembayaranService {
@@ -149,5 +151,77 @@ export class PembayaranService {
     }
 
     return { status: 'ok' };
+  }
+
+  async uploadQrisStatis(tenantId: string, file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('File gambar QR wajib diupload');
+    }
+
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedMimes.includes(file.mimetype)) {
+      // Hapus file yang sudah terupload jika tipe tidak valid
+      fs.unlinkSync(file.path);
+      throw new BadRequestException('Tipe file tidak valid. Gunakan JPG, PNG, atau WebP');
+    }
+
+    const qrisStaticUrl = `/uploads/qris/${file.filename}`;
+
+    // Hapus file lama jika ada
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { qris_static_url: true },
+    });
+
+    if (tenant?.qris_static_url) {
+      const oldFilePath = path.join(process.cwd(), tenant.qris_static_url);
+      if (fs.existsSync(oldFilePath)) {
+        fs.unlinkSync(oldFilePath);
+      }
+    }
+
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: { qris_static_url: qrisStaticUrl },
+    });
+
+    return {
+      pesan: 'QR berhasil diupload',
+      qrisStaticUrl,
+    };
+  }
+
+  async getQrisStatis(tenantId: string) {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { qris_static_url: true },
+    });
+
+    return {
+      qrisStaticUrl: tenant?.qris_static_url ?? null,
+    };
+  }
+
+  async hapusQrisStatis(tenantId: string) {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { qris_static_url: true },
+    });
+
+    if (tenant?.qris_static_url) {
+      const filePath = path.join(process.cwd(), tenant.qris_static_url);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: { qris_static_url: null },
+    });
+
+    return {
+      pesan: 'QR berhasil dihapus',
+    };
   }
 }

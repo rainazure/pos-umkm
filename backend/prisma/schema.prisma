@@ -10,18 +10,19 @@ datasource db {
 // ==================== MULTI-TENANCY ====================
 
 model Tenant {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  domain      String?  @unique
-  logo_url    String?
-  address     String?
-  phone       String?
-  email       String?
-  is_active   Boolean  @default(true)
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-  deleted_at  DateTime?
+  id              String   @id @default(uuid())
+  name            String
+  slug            String   @unique
+  domain          String?  @unique
+  logo_url        String?
+  qris_static_url String?
+  address         String?
+  phone           String?
+  email           String?
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  deleted_at      DateTime?
 
   users              User[]
   outlets            Outlet[]
