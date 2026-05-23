@@ -25,6 +25,7 @@ export default () => ({
   duitku: {
     merchantCode: process.env.DUITKU_MERCHANT_CODE || '',
     merchantKey: process.env.DUITKU_MERCHANT_KEY || '',
+    callbackUrl: process.env.DUITKU_CALLBACK_URL || '',
     env: process.env.DUITKU_ENV || 'sandbox',
   },
 });

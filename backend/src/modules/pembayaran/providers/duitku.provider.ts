@@ -3,15 +3,23 @@ import { ConfigService } from '@nestjs/config';
 import { PaymentProviderInterface } from './payment-provider.interface';
 import * as crypto from 'crypto';
 
+/**
+ * Provider pembayaran Duitku (https://docs.duitku.com)
+ *
+ * CATATAN KEAMANAN: Duitku API menggunakan MD5 untuk signature (persyaratan vendor).
+ * MD5 secara kriptografis lemah, pastikan DUITKU_MERCHANT_KEY diperlakukan sebagai rahasia tinggi.
+ */
 @Injectable()
 export class DuitkuProvider implements PaymentProviderInterface {
   private readonly merchantCode: string;
   private readonly merchantKey: string;
   private readonly baseUrl: string;
+  private readonly callbackUrl: string;
 
   constructor(private readonly configService: ConfigService) {
     this.merchantCode = this.configService.get<string>('DUITKU_MERCHANT_CODE', '');
     this.merchantKey = this.configService.get<string>('DUITKU_MERCHANT_KEY', '');
+    this.callbackUrl = this.configService.get<string>('DUITKU_CALLBACK_URL', '');
     const env = this.configService.get<string>('DUITKU_ENV', 'sandbox');
     this.baseUrl = env === 'production'
       ? 'https://api-prod.duitku.com'
@@ -36,7 +44,7 @@ export class DuitkuProvider implements PaymentProviderInterface {
           productDetails: 'Pembayaran QRIS',
           merchantUserInfo: 'RuangKasir',
           email: 'noreply@ruangkasir.id',
-          callbackUrl: '',
+          callbackUrl: this.callbackUrl,
           returnUrl: '',
           signature,
         }),
@@ -49,6 +57,8 @@ export class DuitkuProvider implements PaymentProviderInterface {
         externalId: (data.reference as string) ?? orderId,
       };
     } catch {
+      // Fallback: kembalikan kosong agar service layer bisa menangani error
+      // (konsisten dengan pattern Midtrans/Xendit provider)
       return { qrString: '', externalId: orderId };
     }
   }
@@ -81,6 +91,8 @@ export class DuitkuProvider implements PaymentProviderInterface {
 
       return { status, paidAt: undefined };
     } catch {
+      // Fallback: kembalikan 'unknown' agar service layer bisa menangani
+      // (konsisten dengan pattern Midtrans/Xendit provider)
       return { status: 'unknown' };
     }
   }
@@ -88,7 +100,6 @@ export class DuitkuProvider implements PaymentProviderInterface {
   verifikasiWebhook(payload: Record<string, unknown>, _signature: string): boolean {
     const merchantOrderId = payload.merchantOrderId as string;
     const amount = payload.amount as string;
-    const resultCode = payload.resultCode as string;
 
     const expectedSignature = crypto
       .createHash('md5')
@@ -97,6 +108,6 @@ export class DuitkuProvider implements PaymentProviderInterface {
 
     const receivedSignature = (payload.signature as string) ?? _signature;
 
-    return receivedSignature === expectedSignature && resultCode === '00';
+    return receivedSignature === expectedSignature;
   }
 }

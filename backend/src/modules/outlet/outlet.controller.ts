@@ -36,7 +36,7 @@ export class OutletController {
   @Post()
   @Roles('owner', 'manager')
   @UseGuards(FeatureFlagGuard)
-  @RequireFeature('multi_outlet')
+  @RequireFeature('multi.outlet')
   @ApiOperation({ summary: 'Tambah outlet baru' })
   create(@TenantId() tenantId: string, @Body() dto: CreateOutletDto) {
     return this.outletService.create(tenantId, dto);

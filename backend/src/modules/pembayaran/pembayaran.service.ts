@@ -31,6 +31,9 @@ export class PembayaranService {
 
     const result = await paymentProvider.buatQris(dto.jumlah, dto.orderId);
 
+    if (!result.qrString) {
+      throw new BadRequestException('Gagal membuat QRIS. Silakan coba provider lain atau hubungi admin.');
+    }
     // Log the request
     const log = await this.prisma.paymentGatewayLog.create({
       data: {
