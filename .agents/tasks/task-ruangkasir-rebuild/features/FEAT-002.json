@@ -1,0 +1,45 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Implement core backend API modules for Phase 1 MVP: Products/Categories CRUD, Sales Transactions with cart, Inventory basics (stock in/out/adjustment), Receipts generation, WhatsApp integration service, QRIS payment abstraction, and basic Reports endpoints. All endpoints enforce tenant isolation and RBAC.",
+  "status": "pending",
+  "steps": [
+    "Create backend/src/modules/products/ with full CRUD: products.module.ts, products.controller.ts, products.service.ts, dto/create-product.dto.ts, dto/update-product.dto.ts, dto/product-query.dto.ts. Support: pagination, search, filter by category, barcode/SKU lookup. All queries scoped by tenant_id. Roles: owner, manager, inventory_staff can manage; cashier can read.",
+    "Create backend/src/modules/categories/ with CRUD: categories.module.ts, categories.controller.ts, categories.service.ts. Support hierarchical categories (parent_id). Scoped by tenant_id.",
+    "Create backend/src/modules/customers/ with CRUD: customers.module.ts, customers.controller.ts, customers.service.ts. Store name, phone, email, address, notes. Purchase history endpoint. Scoped by tenant_id.",
+    "Create backend/src/modules/suppliers/ with CRUD: suppliers.module.ts, suppliers.controller.ts, suppliers.service.ts. Store name, phone, email, address, contact_person. Scoped by tenant_id.",
+    "Create backend/src/modules/transactions/ with: transactions.module.ts, transactions.controller.ts, transactions.service.ts. Endpoints: POST /transactions (create sale with items array, apply discount/tax/service charge, deduct stock), GET /transactions (list with filters), GET /transactions/:id (detail with items), POST /transactions/:id/refund (refund with permission check). Support payment methods: cash, qris, transfer, ewallet, split. Hold bill functionality (status='held'). Shift-scoped transactions.",
+    "Create backend/src/modules/shifts/ with: shifts.module.ts, shifts.controller.ts, shifts.service.ts. Endpoints: POST /shifts/open (open shift with opening_cash), POST /shifts/close (close shift with closing_cash, auto-calculate expected vs actual), GET /shifts (list), GET /shifts/:id/report (cash drawer report).",
+    "Create backend/src/modules/inventory/ with: inventory.module.ts, inventory.controller.ts, inventory.service.ts. Endpoints: POST /inventory/stock-in, POST /inventory/stock-out, POST /inventory/adjust, GET /inventory/movements (list movements with filters), GET /inventory/low-stock (items below minimum). Track all movements with reason, reference, user_id.",
+    "Create backend/src/modules/outlets/ with: outlets.module.ts, outlets.controller.ts, outlets.service.ts. CRUD for outlets. Each outlet has name, address, phone. Products and transactions are outlet-scoped when multi-outlet is enabled.",
+    "Create backend/src/modules/receipts/ with: receipts.module.ts, receipts.controller.ts, receipts.service.ts. Endpoints: GET /receipts/:transactionId (get receipt data), GET /receipts/:transactionId/pdf (generate PDF). Receipt includes: business logo, outlet address, cashier name, transaction details, items, discounts, tax, payment method, QR code URL. Use @react-pdf/renderer or pdfkit for PDF generation.",
+    "Create backend/src/modules/whatsapp/ with: whatsapp.module.ts, whatsapp.controller.ts, whatsapp.service.ts, whatsapp-provider.interface.ts. Implement WhatsAppProviderInterface with KirimProvider (https://kirim.ruangide.org). Support sending: receipt, invoice, payment reminder, stock alert. Store messages in whatsapp_messages table. Template variables: customer_name, receipt_number, total, payment_method, outlet_name, receipt_url. Add retry queue using Bull/Redis.",
+    "Create backend/src/modules/payments/ with: payments.module.ts, payments.controller.ts, payments.service.ts, providers/payment-provider.interface.ts, providers/midtrans.provider.ts, providers/xendit.provider.ts. Endpoints: POST /payments/qris/create (generate dynamic QRIS), POST /payments/webhook/midtrans, POST /payments/webhook/xendit, GET /payments/:id/status. Real-time status update via SSE. Store gateway logs. Webhook signature verification.",
+    "Create backend/src/modules/reports/ with: reports.module.ts, reports.controller.ts, reports.service.ts. Endpoints: GET /reports/sales-summary (date range, totals), GET /reports/sales-by-product, GET /reports/sales-by-category, GET /reports/sales-by-cashier, GET /reports/inventory-valuation, GET /reports/low-stock, GET /reports/payment-methods, GET /reports/shift-closing/:shiftId. All scoped by tenant_id and outlet_id. Support export to JSON (Excel/PDF generation can be frontend-side).",
+    "Create backend/src/modules/admin/ with: admin.module.ts, admin.controller.ts, admin.service.ts. Super admin endpoints: GET /admin/tenants (list all), PUT /admin/tenants/:id/suspend, PUT /admin/tenants/:id/plan, GET /admin/analytics (MRR, ARR, active tenants, churn), GET /admin/subscriptions (billing overview). Protected by super_admin role only.",
+    "Create backend/src/common/filters/http-exception.filter.ts for consistent error responses",
+    "Create backend/src/common/pipes/validation.pipe.ts with class-validator integration",
+    "Wire all modules into AppModule with proper imports and configure global pipes, filters, guards"
+  ],
+  "acceptance_criteria": [
+    "All API endpoints respond with proper HTTP status codes and JSON responses",
+    "Products CRUD works with pagination, search, and category filtering",
+    "Creating a transaction deducts stock from products",
+    "Refund endpoint re-adds stock and marks transaction as refunded",
+    "Shift open/close tracks cash drawer balances",
+    "Inventory movements are logged for every stock change",
+    "WhatsApp service implements provider interface pattern and stores messages",
+    "Payment service implements provider interface pattern for Midtrans/Xendit",
+    "Reports return aggregated data scoped by tenant",
+    "All endpoints enforce tenant_id isolation - no cross-tenant data leakage",
+    "RBAC is enforced - cashier cannot access admin/owner endpoints",
+    "TypeScript compiles without errors: npx tsc --noEmit succeeds"
+  ],
+  "verification": [
+    "Run 'npx tsc --noEmit' in backend/ to verify all modules compile",
+    "Run 'npx prisma validate' in backend/ to verify schema still valid",
+    "Run 'npm test' in backend/ if unit tests are added (at minimum TypeScript compilation passes)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

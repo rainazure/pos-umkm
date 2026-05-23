@@ -1,0 +1,21 @@
+{
+  "name": "ruangkasir",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RuangKasir - Multi-tenant SaaS POS for Indonesian MSMEs",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:migrate": "npm run db:migrate --workspace=backend",
+    "db:seed": "npm run db:seed --workspace=backend"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

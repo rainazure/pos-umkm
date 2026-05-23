@@ -1,0 +1,7 @@
+{
+  "task_id": "task-ruangkasir-rebuild",
+  "task_description": "Complete rebuild of the POS application as RuangKasir - a multi-tenant SaaS POS for Indonesian MSMEs. Replace existing Fastify+Vite prototype with NestJS backend and Next.js frontend. Deliver Phase 1 MVP: authentication, multi-tenancy, RBAC, products, POS cashier, transactions, inventory, receipts, WhatsApp integration, QRIS payments, reports, subscription plans with feature flags.",
+  "status": "in_progress",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}
