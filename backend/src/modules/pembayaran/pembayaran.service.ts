@@ -1,0 +1,133 @@
+import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  PaymentProviderInterface,
+  PAYMENT_PROVIDER_MIDTRANS,
+  PAYMENT_PROVIDER_XENDIT,
+} from './providers/payment-provider.interface';
+import { BuatQrisDto } from './dto/buat-qris.dto';
+
+@Injectable()
+export class PembayaranService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(PAYMENT_PROVIDER_MIDTRANS) private readonly midtrans: PaymentProviderInterface,
+    @Inject(PAYMENT_PROVIDER_XENDIT) private readonly xendit: PaymentProviderInterface,
+  ) {}
+
+  async buatQris(tenantId: string, dto: BuatQrisDto, provider: string = 'midtrans') {
+    const paymentProvider = provider === 'xendit' ? this.xendit : this.midtrans;
+
+    const result = await paymentProvider.buatQris(dto.jumlah, dto.orderId);
+
+    // Log the request
+    const log = await this.prisma.paymentGatewayLog.create({
+      data: {
+        tenant_id: tenantId,
+        transaction_id: dto.orderId,
+        provider,
+        external_id: result.externalId,
+        status: 'pending',
+        amount: dto.jumlah,
+        raw_request: JSON.stringify(dto),
+        raw_response: JSON.stringify(result),
+      },
+    });
+
+    return {
+      id: log.id,
+      qrString: result.qrString,
+      externalId: result.externalId,
+      status: 'pending',
+    };
+  }
+
+  async cekStatus(tenantId: string, id: string) {
+    const log = await this.prisma.paymentGatewayLog.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+
+    if (!log) {
+      throw new NotFoundException('Pembayaran tidak ditemukan');
+    }
+
+    const provider = log.provider === 'xendit' ? this.xendit : this.midtrans;
+    const status = await provider.cekStatus(log.external_id ?? '');
+
+    // Update log
+    await this.prisma.paymentGatewayLog.update({
+      where: { id },
+      data: { status: status.status },
+    });
+
+    return { id: log.id, status: status.status, paidAt: status.paidAt };
+  }
+
+  async webhookMidtrans(payload: Record<string, unknown>) {
+    const signature = (payload.signature_key as string) ?? '';
+    const isValid = this.midtrans.verifikasiWebhook(payload, signature);
+
+    if (!isValid) {
+      return { status: 'invalid_signature' };
+    }
+
+    const externalId = (payload.transaction_id as string) ?? '';
+    const transactionStatus = (payload.transaction_status as string) ?? '';
+
+    await this.prisma.paymentGatewayLog.updateMany({
+      where: { external_id: externalId, provider: 'midtrans' },
+      data: {
+        status: transactionStatus,
+        raw_response: JSON.stringify(payload),
+      },
+    });
+
+    // If settlement, update transaction status
+    if (transactionStatus === 'settlement') {
+      const log = await this.prisma.paymentGatewayLog.findFirst({
+        where: { external_id: externalId, provider: 'midtrans' },
+      });
+      if (log?.transaction_id) {
+        await this.prisma.transaction.update({
+          where: { id: log.transaction_id },
+          data: { status: 'completed' },
+        });
+      }
+    }
+
+    return { status: 'ok' };
+  }
+
+  async webhookXendit(payload: Record<string, unknown>, signature: string) {
+    const isValid = this.xendit.verifikasiWebhook(payload, signature);
+
+    if (!isValid) {
+      return { status: 'invalid_signature' };
+    }
+
+    const externalId = (payload.id as string) ?? '';
+    const eventStatus = (payload.status as string) ?? '';
+
+    await this.prisma.paymentGatewayLog.updateMany({
+      where: { external_id: externalId, provider: 'xendit' },
+      data: {
+        status: eventStatus,
+        raw_response: JSON.stringify(payload),
+      },
+    });
+
+    if (eventStatus === 'COMPLETED') {
+      const log = await this.prisma.paymentGatewayLog.findFirst({
+        where: { external_id: externalId, provider: 'xendit' },
+      });
+      if (log?.transaction_id) {
+        await this.prisma.transaction.update({
+          where: { id: log.transaction_id },
+          data: { status: 'completed' },
+        });
+      }
+    }
+
+    return { status: 'ok' };
+  }
+}
