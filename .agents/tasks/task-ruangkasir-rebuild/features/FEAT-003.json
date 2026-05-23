@@ -2,7 +2,7 @@
   "id": "FEAT-003",
   "type": "feat",
   "description": "Implement the complete Next.js frontend with all Phase 1 MVP pages: authentication flows, dashboard, POS cashier screen (mobile/tablet-friendly with product grid, cart, payment), product management, inventory, customer/supplier management, reports, and settings. Use shadcn/ui components, Indonesian language, and responsive design.",
-  "status": "pending",
+  "status": "in_progress",
   "steps": [
     "Create frontend/src/components/ui/ - ensure all needed shadcn components are available (button, input, card, dialog, dropdown-menu, table, tabs, badge, toast, sheet, separator, avatar, command, popover, select, form, label, textarea, skeleton, alert, scroll-area, checkbox, radio-group, switch)",
     "Create frontend/src/components/layout/sidebar.tsx - responsive sidebar with Indonesian menu labels (Dashboard, Kasir, Produk, Inventory, Pembelian, Pelanggan, Supplier, Laporan, Outlet, Pegawai, Plugin, Langganan, Pengaturan). Collapsible on mobile. Icons from lucide-react.",
@@ -62,5 +62,5 @@
     "Verify that the frontend Dockerfile can build: 'docker build -t ruangkasir-frontend ./frontend' (if feasible)"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "User requested Indonesian terminology in links, parameters, and UI terms. All page routes, menu labels, button text, form labels, and user-facing strings must be in Indonesian. The app should support language switching (id/en) but Indonesian is the default."
 }

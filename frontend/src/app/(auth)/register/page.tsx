@@ -1,98 +1,156 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function RegisterPage() {
+  const [form, setForm] = useState({
+    namaBisnis: '',
+    nama: '',
+    email: '',
+    telepon: '',
+    password: '',
+    konfirmasiPassword: '',
+  });
+  const [error, setError] = useState('');
+  const { register, isLoading } = useAuthStore();
+
+  const handleChange = (field: string, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!form.namaBisnis || !form.nama || !form.email || !form.password) {
+      setError('Semua field wajib harus diisi');
+      return;
+    }
+
+    if (form.password !== form.konfirmasiPassword) {
+      setError('Konfirmasi password tidak cocok');
+      return;
+    }
+
+    if (form.password.length < 8) {
+      setError('Password minimal 8 karakter');
+      return;
+    }
+
+    try {
+      await register({
+        tenant_name: form.namaBisnis,
+        name: form.nama,
+        email: form.email,
+        phone: form.telepon,
+        password: form.password,
+      });
+      window.location.href = '/dashboard';
+    } catch {
+      setError('Gagal mendaftar. Silakan coba lagi.');
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-primary">RuangKasir</h1>
-          <h2 className="mt-4 text-xl font-semibold text-foreground">Buat Akun Baru</h2>
-          <p className="mt-2 text-sm text-muted">
-            Sudah punya akun?{' '}
-            <Link href="/login" className="text-primary hover:underline">
-              Masuk
-            </Link>
-          </p>
-        </div>
-
-        <form className="mt-8 space-y-6">
-          <div className="space-y-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold text-primary">RuangKasir</CardTitle>
+          <CardDescription>Daftarkan bisnis Anda</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="rounded-md bg-danger/10 p-3 text-sm text-danger">
+                {error}
+              </div>
+            )}
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-foreground">
-                Nama Lengkap
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
+              <Label htmlFor="namaBisnis">Nama Bisnis *</Label>
+              <Input
+                id="namaBisnis"
+                placeholder="Nama toko atau usaha Anda"
+                value={form.namaBisnis}
+                onChange={(e) => handleChange('namaBisnis', e.target.value)}
+                className="mt-1"
                 required
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Nama lengkap Anda"
               />
             </div>
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-foreground">
-                Email
-              </label>
-              <input
+              <Label htmlFor="nama">Nama Pemilik *</Label>
+              <Input
+                id="nama"
+                placeholder="Nama lengkap"
+                value={form.nama}
+                onChange={(e) => handleChange('nama', e.target.value)}
+                className="mt-1"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="email">Email *</Label>
+              <Input
                 id="email"
-                name="email"
                 type="email"
-                required
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder="email@contoh.com"
+                value={form.email}
+                onChange={(e) => handleChange('email', e.target.value)}
+                className="mt-1"
+                required
               />
             </div>
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-foreground">
-                No. Telepon
-              </label>
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              <Label htmlFor="telepon">Nomor Telepon</Label>
+              <Input
+                id="telepon"
                 placeholder="08xxxxxxxxxx"
+                value={form.telepon}
+                onChange={(e) => handleChange('telepon', e.target.value)}
+                className="mt-1"
               />
             </div>
             <div>
-              <label htmlFor="tenant_name" className="block text-sm font-medium text-foreground">
-                Nama Usaha/Toko
-              </label>
-              <input
-                id="tenant_name"
-                name="tenant_name"
-                type="text"
-                required
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Nama usaha Anda"
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-foreground">
-                Kata Sandi
-              </label>
-              <input
+              <Label htmlFor="password">Password *</Label>
+              <Input
                 id="password"
-                name="password"
                 type="password"
+                placeholder="Minimal 8 karakter"
+                value={form.password}
+                onChange={(e) => handleChange('password', e.target.value)}
+                className="mt-1"
                 required
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Minimal 6 karakter"
               />
             </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-          >
-            Daftar Sekarang
-          </button>
-        </form>
-      </div>
+            <div>
+              <Label htmlFor="konfirmasiPassword">Konfirmasi Password *</Label>
+              <Input
+                id="konfirmasiPassword"
+                type="password"
+                placeholder="Ulangi password"
+                value={form.konfirmasiPassword}
+                onChange={(e) => handleChange('konfirmasiPassword', e.target.value)}
+                className="mt-1"
+                required
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Memproses...' : 'Daftar'}
+            </Button>
+            <p className="text-center text-sm text-muted">
+              Sudah punya akun?{' '}
+              <Link href="/login" className="text-primary hover:underline">
+                Masuk
+              </Link>
+            </p>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

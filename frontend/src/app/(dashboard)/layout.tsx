@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -7,30 +8,33 @@ import {
   ShoppingCart,
   Package,
   Warehouse,
-  TruckIcon,
+  FolderTree,
   Users,
   UserCircle,
   BarChart3,
   Store,
   UserCog,
-  Puzzle,
   CreditCard,
   Settings,
   LogOut,
+  Menu,
+  X,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 
 const menuItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Kasir', href: '/kasir', icon: ShoppingCart },
   { label: 'Produk', href: '/produk', icon: Package },
-  { label: 'Inventory', href: '/inventory', icon: Warehouse },
-  { label: 'Pembelian', href: '/pembelian', icon: TruckIcon },
+  { label: 'Kategori', href: '/kategori', icon: FolderTree },
+  { label: 'Inventori', href: '/inventori', icon: Warehouse },
   { label: 'Pelanggan', href: '/pelanggan', icon: Users },
   { label: 'Supplier', href: '/supplier', icon: UserCircle },
   { label: 'Laporan', href: '/laporan', icon: BarChart3 },
   { label: 'Outlet', href: '/outlet', icon: Store },
   { label: 'Pegawai', href: '/pegawai', icon: UserCog },
-  { label: 'Plugin', href: '/plugin', icon: Puzzle },
   { label: 'Langganan', href: '/langganan', icon: CreditCard },
   { label: 'Pengaturan', href: '/pengaturan', icon: Settings },
 ];
@@ -41,26 +45,43 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="flex h-screen overflow-hidden">
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="flex w-64 flex-col border-r bg-card">
-        <div className="flex h-16 items-center border-b px-6">
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform md:relative md:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b px-6">
           <Link href="/dashboard" className="text-xl font-bold text-primary">
             RuangKasir
           </Link>
+          <button className="md:hidden" onClick={() => setSidebarOpen(false)}>
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="space-y-1">
             {menuItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
               const Icon = item.icon;
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onClick={() => setSidebarOpen(false)}
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-primary text-white'
@@ -77,7 +98,7 @@ export default function DashboardLayout({
         </nav>
 
         <div className="border-t p-3">
-          <button className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-danger hover:bg-danger-50">
+          <button className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-danger hover:bg-danger/10">
             <LogOut className="h-4 w-4" />
             Keluar
           </button>
@@ -85,9 +106,30 @@ export default function DashboardLayout({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto">
-        <div className="p-6">{children}</div>
-      </main>
+      <div className="flex flex-1 flex-col overflow-hidden">
+        {/* Top Header */}
+        <header className="flex h-16 items-center justify-between border-b bg-card px-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <div className="hidden md:block" />
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted hidden sm:block">Warung Sejahtera</span>
+            <Avatar className="h-8 w-8">
+              <AvatarFallback className="text-xs">BS</AvatarFallback>
+            </Avatar>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="p-4 md:p-6">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

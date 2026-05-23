@@ -1,60 +1,86 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const { login, isLoading } = useAuthStore();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!email || !password) {
+      setError('Email dan password harus diisi');
+      return;
+    }
+
+    try {
+      await login(email, password);
+      window.location.href = '/dashboard';
+    } catch {
+      setError('Email atau password salah');
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-primary">RuangKasir</h1>
-          <h2 className="mt-4 text-xl font-semibold text-foreground">Masuk ke Akun Anda</h2>
-          <p className="mt-2 text-sm text-muted">
-            Belum punya akun?{' '}
-            <Link href="/register" className="text-primary hover:underline">
-              Daftar Gratis
-            </Link>
-          </p>
-        </div>
-
-        <form className="mt-8 space-y-6">
-          <div className="space-y-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold text-primary">RuangKasir</CardTitle>
+          <CardDescription>Masuk ke akun Anda</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="rounded-md bg-danger/10 p-3 text-sm text-danger">
+                {error}
+              </div>
+            )}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-foreground">
-                Email
-              </label>
-              <input
+              <Label htmlFor="email">Email</Label>
+              <Input
                 id="email"
-                name="email"
                 type="email"
-                required
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder="email@contoh.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-1"
+                required
               />
             </div>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-foreground">
-                Kata Sandi
-              </label>
-              <input
+              <Label htmlFor="password">Password</Label>
+              <Input
                 id="password"
-                name="password"
                 type="password"
+                placeholder="Masukkan password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1"
                 required
-                className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Masukkan kata sandi"
               />
             </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-          >
-            Masuk
-          </button>
-        </form>
-      </div>
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Memproses...' : 'Masuk'}
+            </Button>
+            <p className="text-center text-sm text-muted">
+              Belum punya akun?{' '}
+              <Link href="/register" className="text-primary hover:underline">
+                Daftar Sekarang
+              </Link>
+            </p>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
