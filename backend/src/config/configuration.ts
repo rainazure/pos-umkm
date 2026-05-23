@@ -29,4 +29,11 @@ export default () => ({
     callbackUrl: process.env.DUITKU_CALLBACK_URL || '',
     env: process.env.DUITKU_ENV || 'sandbox',
   },
+  security: {
+    allowedOrigins: process.env.ALLOWED_ORIGINS || 'http://localhost:3001',
+    encryptionKey: process.env.ENCRYPTION_KEY || '',
+    webhookAllowedIps: process.env.WEBHOOK_ALLOWED_IPS || '',
+    rateLimitTtl: parseInt(process.env.RATE_LIMIT_TTL || '60', 10),
+    rateLimitMax: parseInt(process.env.RATE_LIMIT_MAX || '100', 10),
+  },
 });

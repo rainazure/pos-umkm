@@ -62,19 +62,20 @@ enum UserRole {
 }
 
 model User {
-  id          String   @id @default(uuid())
-  tenant_id   String?
-  email       String
-  password    String
-  name        String
-  phone       String?
-  role        UserRole @default(cashier)
-  avatar_url  String?
-  is_active   Boolean  @default(true)
-  last_login  DateTime?
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-  deleted_at  DateTime?
+  id              String   @id @default(uuid())
+  tenant_id       String?
+  email           String
+  password        String
+  name            String
+  phone           String?
+  role            UserRole @default(cashier)
+  avatar_url      String?
+  is_active       Boolean  @default(true)
+  token_version   Int      @default(0)
+  last_login      DateTime?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  deleted_at      DateTime?
 
   tenant      Tenant?  @relation(fields: [tenant_id], references: [id])
   outlet      Outlet?  @relation(fields: [outlet_id], references: [id])
@@ -625,4 +626,23 @@ model AuditLog {
   user            User?    @relation(fields: [user_id], references: [id])
 
   @@map("audit_logs")
+}
+
+// ==================== SECURITY LOGS ====================
+
+model SecurityLog {
+  id          String   @id @default(uuid())
+  event_type  String
+  severity    String   @default("info")
+  ip_address  String?
+  user_agent  String?
+  user_id     String?
+  tenant_id   String?
+  details     String?  @db.Text
+  created_at  DateTime @default(now())
+
+  @@index([event_type])
+  @@index([tenant_id])
+  @@index([created_at])
+  @@map("security_logs")
 }

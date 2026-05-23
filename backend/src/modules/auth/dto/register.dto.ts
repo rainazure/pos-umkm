@@ -1,5 +1,6 @@
 import { IsEmail, IsNotEmpty, IsString, MinLength, IsOptional, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsStrongPassword } from '../../../common/validators/password-strength.validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'John Doe' })
@@ -12,10 +13,13 @@ export class RegisterDto {
   @IsNotEmpty()
   email: string;
 
-  @ApiProperty({ example: 'password123' })
+  @ApiProperty({ example: 'Password1!' })
   @IsString()
   @IsNotEmpty()
-  @MinLength(6)
+  @MinLength(8, { message: 'Password minimal 8 karakter' })
+  @IsStrongPassword({
+    message: 'Password harus mengandung huruf besar, huruf kecil, angka, dan karakter spesial (!@#$%^&* dll)',
+  })
   password: string;
 
   @ApiProperty({ example: '08123456789', required: false })

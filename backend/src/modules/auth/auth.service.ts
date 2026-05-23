@@ -5,6 +5,8 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { JwtPayload } from './jwt.strategy';
+import { LoginThrottleGuard } from '../../common/guards/login-throttle.guard';
+import { SecurityLoggerService } from '../../common/services/security-logger.service';
 
 /**
  * Slug yang tidak boleh digunakan (reserved untuk sistem)
@@ -26,40 +28,75 @@ const RESERVED_SLUGS = [
 
 @Injectable()
 export class AuthService {
+  private loginThrottle: LoginThrottleGuard;
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private configService: ConfigService,
-  ) {}
+    private securityLogger: SecurityLoggerService,
+  ) {
+    this.loginThrottle = new LoginThrottleGuard();
+  }
 
-  async validateUser(email: string, password: string) {
+  async validateUser(email: string, password: string, ip?: string, userAgent?: string) {
     const user = await this.prisma.user.findFirst({
       where: { email, is_active: true, deleted_at: null },
     });
 
     if (!user) {
+      // Catat percobaan gagal
+      const throttleResult = this.loginThrottle.recordFailedAttempt(email, ip || 'unknown');
+      await this.securityLogger.logFailedLogin(email, ip, userAgent);
+
+      if (throttleResult.dikunci) {
+        await this.securityLogger.logAccountLocked(email, '15-60 menit', ip);
+      }
+
       return null;
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
+      // Catat percobaan gagal
+      const throttleResult = this.loginThrottle.recordFailedAttempt(email, ip || 'unknown');
+      await this.securityLogger.logFailedLogin(email, ip, userAgent);
+
+      if (throttleResult.dikunci) {
+        await this.securityLogger.logAccountLocked(email, '15-60 menit', ip);
+      }
+
       return null;
     }
+
+    // Login berhasil - reset counter
+    this.loginThrottle.resetAttempts(email);
 
     await this.prisma.user.update({
       where: { id: user.id },
       data: { last_login: new Date() },
     });
 
-    return { id: user.id, email: user.email, tenant_id: user.tenant_id, role: user.role };
+    await this.securityLogger.log({
+      event_type: 'login_berhasil',
+      severity: 'info',
+      ip_address: ip,
+      user_agent: userAgent,
+      user_id: user.id,
+      tenant_id: user.tenant_id || undefined,
+      details: `Email: ${email}`,
+    });
+
+    return { id: user.id, email: user.email, tenant_id: user.tenant_id, role: user.role, token_version: user.token_version };
   }
 
-  async login(user: { id: string; email: string; tenant_id: string | null; role: string }) {
+  async login(user: { id: string; email: string; tenant_id: string | null; role: string; token_version?: number }) {
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,
       tenant_id: user.tenant_id,
       role: user.role,
+      token_version: user.token_version ?? 0,
     };
 
     return {
@@ -130,6 +167,7 @@ export class AuthService {
           name: dto.name,
           phone: dto.phone,
           role: 'owner',
+          token_version: 0,
         },
       });
 
@@ -161,6 +199,18 @@ export class AuthService {
       email: result.user.email,
       tenant_id: result.user.tenant_id!,
       role: result.user.role,
+      token_version: result.user.token_version,
+    });
+  }
+
+  /**
+   * Invalidasi semua token user (misal setelah ganti password)
+   * dengan menaikkan token_version
+   */
+  async invalidateAllTokens(userId: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { token_version: { increment: 1 } },
     });
   }
 
@@ -190,5 +240,12 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  /**
+   * Mendapatkan instance LoginThrottleGuard untuk digunakan di controller
+   */
+  getLoginThrottle(): LoginThrottleGuard {
+    return this.loginThrottle;
   }
 }

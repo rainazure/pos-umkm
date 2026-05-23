@@ -1,0 +1,49 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Comprehensive security hardening for RuangKasir - rate limiting, HTTP security headers, brute-force protection, input sanitization, encryption utilities, session security, webhook security, file upload validation, and security logging.",
+  "status": "in_progress",
+  "steps": [
+    "Install @nestjs/throttler and helmet packages",
+    "Configure ThrottlerModule in app.module.ts with global rate limiting",
+    "Add helmet and enhanced CORS in main.ts",
+    "Create security headers middleware",
+    "Create login throttle guard with brute-force protection",
+    "Create sensitive action guard and decorator",
+    "Update audit log interceptor with sanitization and failure logging",
+    "Create input sanitization pipe",
+    "Add token_version to User model and update JWT strategy",
+    "Add password strength validator",
+    "Create webhook IP guard",
+    "Create encryption utility",
+    "Create security logger service with SecurityLog model",
+    "Create file validation utility",
+    "Update HTTP exception filter for production safety",
+    "Update frontend api.ts and middleware.ts with security headers",
+    "Update .env.example with security env vars",
+    "Create docs/keamanan.md documentation"
+  ],
+  "acceptance_criteria": [
+    "Rate limiting configured globally and per-endpoint",
+    "Helmet and security headers applied",
+    "Brute-force login protection with lockout mechanism",
+    "Sensitive actions require re-authentication",
+    "Audit log sanitizes passwords and logs failures",
+    "Input sanitization strips HTML and detects SQL injection patterns",
+    "JWT includes token_version for session invalidation",
+    "Password strength validation enforces complexity",
+    "Webhook IP allowlist guard exists",
+    "AES-256-GCM encryption utility for sensitive data",
+    "Security event logging to database",
+    "File upload validates magic bytes",
+    "Error responses sanitized in production",
+    "Frontend has security headers and request timeout",
+    "TypeScript compiles without errors"
+  ],
+  "verification": [
+    "Run 'npx tsc --noEmit' in backend/ to verify TypeScript compilation",
+    "Run 'npx tsc --noEmit' in frontend/ to verify TypeScript compilation"
+  ],
+  "blocked_reason": null,
+  "findings": null
+}

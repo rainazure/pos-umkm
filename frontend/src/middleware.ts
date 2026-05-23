@@ -7,7 +7,10 @@ import type { NextRequest } from 'next/server';
 const EXCLUDED_SUBDOMAINS = ['www', 'app', 'api', 'admin'];
 
 /**
- * Middleware untuk mendeteksi subdomain tenant dari hostname.
+ * Middleware untuk:
+ * 1. Mendeteksi subdomain tenant dari hostname
+ * 2. Menambahkan security headers pada setiap response
+ *
  * Contoh: avisa.ruangkasir.id -> slug = 'avisa'
  *
  * Di mode development, mendukung:
@@ -60,6 +63,45 @@ export function middleware(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 365, // 1 tahun
     });
   }
+
+  // ==================== Security Headers ====================
+
+  // Cegah clickjacking
+  response.headers.set('X-Frame-Options', 'DENY');
+
+  // Cegah MIME-type sniffing
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+
+  // Content Security Policy
+  response.headers.set(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Next.js membutuhkan unsafe-inline/eval
+      "style-src 'self' 'unsafe-inline'", // Tailwind inline styles
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self' " + (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'),
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join('; '),
+  );
+
+  // Permissions Policy - batasi akses fitur browser
+  response.headers.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(self)',
+  );
+
+  // Referrer policy
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  // HSTS
+  response.headers.set(
+    'Strict-Transport-Security',
+    'max-age=31536000; includeSubDomains',
+  );
 
   return response;
 }
